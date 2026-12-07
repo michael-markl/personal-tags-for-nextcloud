@@ -80,7 +80,7 @@ in a file's attribute are synchronized as they are.
 | Table | Columns | Purpose |
 |---|---|---|
 | `file_tags_assignments` | `user_id`, `file_id`, `tag`, `tag_folded` | the tags; unique over (`user_id`, `file_id`, `tag`); indexes on (`user_id`, `file_id`), (`user_id`, `tag`) and (`user_id`, `tag_folded`) |
-| `file_tags_changes` | `user_id`, `file_id`, `revision` | the latest revision at which the tags of a file changed for a user; unique over (`user_id`, `file_id`) |
+| `file_tags_changes` | `user_id`, `file_id`, `revision` | the latest revision at which the tags of a file changed for a user; unique over (`user_id`, `file_id`); index on (`user_id`, `revision`) for the change feed |
 | `file_tags_counters` | `user_id`, `revision` | the latest revision handed out for a user |
 
 `tag_folded` holds the Unicode case folding of the tag
@@ -106,6 +106,26 @@ last tag was removed keeps its row, so clients learn about the removal.
 changed after `since`, ordered by revision, each with its full current tag
 list, and the revision to continue from. `since=0` returns all tagged files,
 which is how a client does its first full sync.
+
+### Push notifications
+
+When the [notify_push](https://github.com/nextcloud/notify_push) app is
+installed, the app also announces tag changes over its WebSocket, so clients
+don't have to wait for their next poll. notify_push supports messages from
+other apps: an app pushes an event to its `notify_custom` channel with a
+target user, a message name and an optional JSON body, and notify_push sends
+the text `<message> <body>` to that user's connected clients. Custom messages
+are not debounced.
+
+- After each request that changed tags, the app sends one message per affected
+  user: `file_tags_changed {"revision": <latest revision>}`. A request that
+  changes many files still sends one message, not one per file.
+- A client that already has that revision ignores the message, so a daemon
+  that made the change itself does nothing extra.
+- notify_push is optional. The app uses it only when notify_push is installed
+  and enabled. Its queue class (`OCA\NotifyPush\Queue\IQueue`) is internal to
+  notify_push, so the app checks that it exists and stays a soft dependency.
+  Without notify_push, clients rely on polling alone.
 
 Rows of files without tags may be purged after some time. A client whose
 `since` is older than the oldest purge gets `410 Gone` and does a full sync.
@@ -154,11 +174,15 @@ longer access, which keeps that check short.
 
 ### Case-insensitive search and display
 
-An admin setting, **"Case-insensitive tag search and display"**, off by
-default, controls how the web interface and its endpoints treat case. It never
-affects storage, the change feed or the daemon.
+The setting **"Case-insensitive tag search and display"** controls how the web
+interface and its endpoints treat case. It never affects storage, the change
+feed or the daemon.
 
-| | Setting off (default) | Setting on |
+- Admins set the default in the admin settings; it is off unless changed.
+- Each user can choose "use the default", "on" or "off" in their personal
+  settings. A user's choice overrides the default.
+
+| | Setting off | Setting on |
 |---|---|---|
 | `GET /tags` | one entry per exact tag | one entry per case-folded tag, with all variants listed; shown under its most used variant (ties: the first in sort order); the count includes files with any variant |
 | `GET /tags/{tag}/files`, list filter, "File tags" view | files with exactly this tag | files with any variant of this tag |
@@ -167,8 +191,7 @@ affects storage, the change feed or the daemon.
 
 A file can carry two variants such as `Work` and `work`, for example when they
 were set on different devices. The setting only changes how they are found and
-grouped; both stay stored. Whether the setting should also be available per
-user is left open.
+grouped; both stay stored.
 
 ### File lifecycle
 
@@ -251,8 +274,19 @@ The daemon keeps its own SQLite database (in `$XDG_STATE_HOME` on Linux,
 - **Local:** inotify (`IN_ATTRIB`) on Linux and FSEvents (extended attribute
   changes) on macOS, debounced, plus a full scan at startup and periodically
   as a safety net (inotify watches are limited and events can be dropped).
-- **Remote:** the change feed, polled at a configurable interval and at
-  startup.
+- **Remote:** the change feed, fetched at startup, after reconnecting, and
+  then:
+  - **with notify_push:** whenever a `file_tags_changed` message arrives with a
+    newer revision. The daemon opens its own WebSocket to notify_push (the URL
+    is in the server's capabilities) and logs in with its app password. It
+    still polls every **15 minutes** as a safety net against missed messages.
+  - **without notify_push:** every **60 seconds** by default, configurable
+    down to 10 seconds. An empty poll is a single indexed query, so this is
+    cheap; for comparison, the desktop client checks the root folder's ETag
+    every 30 seconds.
+
+  Each interval gets ±10 % random jitter so that many clients don't poll in
+  lockstep. After errors, the daemon backs off exponentially up to 15 minutes.
 
 ### Reconciliation
 
@@ -340,7 +374,4 @@ relicensing under a later GPL version. Source files carry SPDX headers.
 
 ## Open questions
 
-- Should case-insensitive search and display also be a per-user setting, in
-  addition to the admin setting?
-- Polling interval for the change feed, and whether a push notification
-  (notify_push) for tag changes is worth adding later.
+- None at the moment.
