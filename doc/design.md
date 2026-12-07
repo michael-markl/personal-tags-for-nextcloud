@@ -295,9 +295,12 @@ with a clear message, if it doesn't recognize it.
 
 ### Logging in
 
-The daemon cannot use the desktop client's stored credentials. It logs in with
-Login Flow v2 (the user confirms in the browser), receives an app password and
-stores it in the system keyring: Secret Service on Linux, Keychain on macOS.
+The daemon cannot use the desktop client's stored credentials. `file-tags
+login` runs Login Flow v2 for each account in the client's configuration (the
+user confirms in the browser), checks that the login belongs to the user the
+client syncs, and stores the app password in the system keyring: Secret
+Service on Linux, Keychain on macOS. On systems without a keyring,
+`--credentials-file` keeps the passwords in a file that must have mode 600.
 
 ### Local storage of tags
 
@@ -317,9 +320,14 @@ The daemon keeps its own SQLite database (in `$XDG_STATE_HOME` on Linux,
 `~/Library/Application Support` on macOS) with, per account and file ID:
 
 - the **base**: the tags both sides last agreed on, or *unknown*;
-- the **file identity** (see below) and the ETag from the sync database when
-  the base was saved;
-- the feed revision the account has been synced to.
+- the **file identity** (see below) when the base was saved;
+- the feed revision the account has been synced to, and the server's tags of
+  each file as of that revision.
+
+Keeping the server's tags locally means the daemon never needs to fetch them
+per file: the change feed keeps them current, and every `PATCH` returns the
+file's resulting tags. The account is pulled before any file is reconciled, so
+the stored server tags are never older than the stored bases.
 
 A **file identity** tells whether a path still refers to the same file or to
 a file that replaced it:
@@ -511,6 +519,7 @@ runtime), `rust-ini` or similar (desktop client config).
 3. Daemon: tag encodings and reconciliation, ported with tests. *Done.*
 4. Daemon: config and sync database reader, login, state, file identities,
    local watching, integration socket listener, change feed; Linux first.
+   *Done.*
 5. Daemon on macOS; packaging (systemd unit, launchd agent, signed binary).
 
 ## License

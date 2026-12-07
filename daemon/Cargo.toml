@@ -5,14 +5,30 @@ edition = "2024"
 description = "Synchronizes Finder and Linux file manager tags of Nextcloud-synced files with the file tags app"
 license = "AGPL-3.0-or-later"
 repository = "https://github.com/michael-markl/file-tags"
-rust-version = "1.85"
+rust-version = "1.88"
 
 [dependencies]
+clap = { version = "4", features = ["derive"] }
+directories = "6"
+futures-util = "0.3"
+keyring = "4"
 libc = "0.2"
+notify = "9"
 plist = "1.10"
+reqwest = { version = "0.13", features = ["form", "json", "query"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "io-util", "signal"] }
+tokio-tungstenite = { version = "0.30", features = ["rustls-tls-native-roots"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 unicode-normalization = "0.1"
+url = "2"
 xattr = "1.7"
 
 [dev-dependencies]
 tempfile = "3"
+wiremock = "0.6"
+

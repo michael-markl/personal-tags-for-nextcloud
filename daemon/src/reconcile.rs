@@ -47,6 +47,9 @@ pub struct Plan {
     pub remote_add: TagSet,
     /// Tags to remove on the server.
     pub remote_remove: TagSet,
+    /// The base was used. False if it was unknown or set aside because the file was replaced;
+    /// the new base must then be computed without it.
+    pub base_used: bool,
 }
 
 impl Plan {
@@ -144,6 +147,7 @@ pub fn plan(input: &Input, storable: StorablePredicate) -> Plan {
     new_local.extend(result.iter().filter(|tag| storable(tag)).cloned());
 
     Plan {
+        base_used: base.is_some(),
         remote_add: result.difference(&remote).cloned().collect(),
         remote_remove: remote.difference(&result).cloned().collect(),
         new_local: (new_local != *input.local).then_some(new_local),

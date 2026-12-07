@@ -60,6 +60,60 @@ impl FileIdentity {
     }
 }
 
+/// Whether file identities on the file system holding `path` can be trusted.
+///
+/// Network and FUSE file systems may invent inode numbers or change them between mounts. On those
+/// the daemon only removes tags under stricter conditions.
+pub fn identities_trustworthy(path: &Path) -> bool {
+    !is_network_or_fuse(path).unwrap_or(false)
+}
+
+#[cfg(target_os = "linux")]
+fn is_network_or_fuse(path: &Path) -> Option<bool> {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    const NFS: i64 = 0x6969;
+    const SMB: i64 = 0x517b;
+    const CIFS: i64 = 0xff53_4d42;
+    const SMB2: i64 = 0xfe53_4d42;
+    const FUSE: i64 = 0x6573_5546;
+    const AFS: i64 = 0x5346_414f;
+    let c_path = CString::new(path.as_os_str().as_bytes()).ok()?;
+    let mut stat: libc::statfs = unsafe { std::mem::zeroed() };
+    // SAFETY: `c_path` is a valid NUL-terminated string and `stat` is a properly sized buffer.
+    if unsafe { libc::statfs(c_path.as_ptr(), &mut stat) } != 0 {
+        return None;
+    }
+    #[allow(clippy::unnecessary_cast)]
+    let kind = stat.f_type as i64;
+    Some(matches!(kind, NFS | SMB | CIFS | SMB2 | FUSE | AFS))
+}
+
+#[cfg(target_os = "macos")]
+fn is_network_or_fuse(path: &Path) -> Option<bool> {
+    use std::ffi::{CStr, CString};
+    use std::os::unix::ffi::OsStrExt;
+    let c_path = CString::new(path.as_os_str().as_bytes()).ok()?;
+    let mut stat: libc::statfs = unsafe { std::mem::zeroed() };
+    // SAFETY: `c_path` is a valid NUL-terminated string and `stat` is a properly sized buffer.
+    if unsafe { libc::statfs(c_path.as_ptr(), &mut stat) } != 0 {
+        return None;
+    }
+    // SAFETY: the kernel fills f_fstypename with a NUL-terminated name.
+    let name = unsafe { CStr::from_ptr(stat.f_fstypename.as_ptr()) }.to_string_lossy();
+    Some(
+        matches!(
+            name.as_ref(),
+            "nfs" | "smbfs" | "afpfs" | "webdav" | "macfuse" | "osxfuse" | "fuse-t"
+        ) || name.contains("fuse"),
+    )
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+fn is_network_or_fuse(_path: &Path) -> Option<bool> {
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -95,6 +149,12 @@ mod tests {
         let moved = dir.path().join("b");
         std::fs::rename(&path, &moved).unwrap();
         assert_eq!(FileIdentity::of(&moved).unwrap(), before);
+    }
+
+    #[test]
+    fn local_temporary_directories_are_trustworthy() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(identities_trustworthy(dir.path()));
     }
 
     #[test]

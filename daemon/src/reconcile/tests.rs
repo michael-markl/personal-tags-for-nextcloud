@@ -37,6 +37,7 @@ fn unchanged_tags_need_nothing() {
         plan,
         Plan {
             result: set(&["a"]),
+            base_used: true,
             ..Plan::default()
         }
     );
@@ -73,7 +74,13 @@ fn remote_removal_goes_to_the_local_file() {
 #[test]
 fn removal_on_both_sides_needs_nothing() {
     let plan = run(Some(&["a"]), &[], &[]);
-    assert_eq!(plan, Plan::default());
+    assert_eq!(
+        plan,
+        Plan {
+            base_used: true,
+            ..Plan::default()
+        }
+    );
 }
 
 #[test]
@@ -126,6 +133,7 @@ fn local_tags_the_server_cannot_hold_stay_local() {
 #[test]
 fn replaced_file_restores_missing_tags_instead_of_removing_them() {
     let plan = run_replaced(Some(&["a", "b"]), &[], &["a", "b"], true);
+    assert!(!plan.base_used);
     assert!(!plan.changes_remote());
     assert_eq!(plan.new_local, Some(set(&["a", "b"])));
 }
@@ -275,7 +283,12 @@ fn invariants_hold_for_all_combinations() {
                     let mut remote_after = remote.clone();
                     remote_after.extend(plan.remote_add.iter().cloned());
                     remote_after.retain(|tag| !plan.remote_remove.contains(tag));
-                    let new_base = updated_base(base.as_ref(), &local_after, &remote_after, &storable);
+                    let new_base = updated_base(
+                        if plan.base_used { base.as_ref() } else { None },
+                        &local_after,
+                        &remote_after,
+                        &storable,
+                    );
                     let again = super::plan(
                         &Input {
                             base: Some(&new_base),
