@@ -1,9 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Personal tags contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Copy to .github/workflows/ci.yml to enable. It lives here because the tool that created the
-# repository could not push workflow files.
-#
 # Checks everything, builds the Nextcloud app and the daemon, and uploads them as artifacts:
 #   personal_tags-app                        the app, ready to extract into a server's apps directory
 #   personal-tags-x86_64-unknown-linux-gnu   the daemon for Linux x86_64
@@ -40,7 +37,7 @@ jobs:
       run:
         working-directory: daemon
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -67,7 +64,7 @@ jobs:
       run:
         working-directory: daemon
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -85,7 +82,7 @@ jobs:
         run: cargo build --release --locked --target ${{ matrix.target }}
       - name: Package
         run: sh packaging/package.sh target/${{ matrix.target }}/release/personal-tags ${{ matrix.target }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: personal-tags-${{ matrix.target }}
           path: daemon/target/dist/*.tar.gz
@@ -99,7 +96,7 @@ jobs:
       run:
         working-directory: daemon
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
@@ -119,7 +116,7 @@ jobs:
           lipo -info target/universal/personal-tags
       - name: Package
         run: sh packaging/package.sh target/universal/personal-tags universal-apple-darwin
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: personal-tags-universal-apple-darwin
           path: daemon/target/dist/*.tar.gz
@@ -132,8 +129,8 @@ jobs:
       run:
         working-directory: server-app
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -144,7 +141,7 @@ jobs:
       - run: npm run build
       - name: Package
         run: sh scripts/package.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: personal_tags-app
           path: server-app/build/*.tar.gz
@@ -157,7 +154,7 @@ jobs:
         php: ['8.2', '8.5']
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -170,10 +167,10 @@ jobs:
     name: App coding standard
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: personal-tags
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: nextcloud/server
           path: server
@@ -202,19 +199,21 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nextcloud
         ports: ['5432:5432']
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
       mariadb:
         image: mariadb:11.4
         env:
           MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: nextcloud
         ports: ['3306:3306']
         options: --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           path: personal-tags
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: nextcloud/server
           ref: ${{ matrix.server }}
@@ -236,6 +235,9 @@ jobs:
           php occ maintenance:install $database --admin-user=admin --admin-pass=admin
           ln -s "$GITHUB_WORKSPACE/personal-tags/server-app" apps/personal_tags
           php occ app:enable personal_tags
+          # The server's test bootstrap loads files_external even when it is disabled, so its
+          # tables must exist.
+          php occ app:enable files_external
           composer install --working-dir=vendor-bin/phpunit --no-interaction
       - name: PHPUnit
         working-directory: personal-tags/server-app

@@ -507,7 +507,7 @@ logs in with `personal-tags login`. Logs go to journald on Linux and to
 
 ### Continuous integration
 
-`ci/github-actions.yml` (to be copied to `.github/workflows/ci.yml`) runs on
+`.github/workflows/ci.yml` runs on
 pushes to `main`, tags `v*`, pull requests and on demand:
 
 - **Daemon checks** on Linux and macOS: `cargo fmt --check`, Clippy with
