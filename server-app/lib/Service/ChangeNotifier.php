@@ -3,11 +3,11 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\Service;
+namespace OCA\PersonalTags\Service;
 
 use OCP\App\IAppManager;
 use Psr\Container\ContainerInterface;
@@ -20,7 +20,7 @@ use Psr\Log\LoggerInterface;
  * connections as the text `<message> <json body>`.
  */
 class ChangeNotifier {
-	public const MESSAGE = 'file_tags_changed';
+	public const MESSAGE = 'personal_tags_changed';
 	private const QUEUE_CLASS = 'OCA\NotifyPush\Queue\IQueue';
 
 	public function __construct(
@@ -47,7 +47,7 @@ class ChangeNotifier {
 			]);
 		} catch (\Throwable $e) {
 			// A failed push only delays clients until their next poll.
-			$this->logger->warning('Cannot announce file tag changes through notify_push', ['exception' => $e]);
+			$this->logger->warning('Cannot announce personal tag changes through notify_push', ['exception' => $e]);
 		}
 	}
 }

@@ -1,10 +1,10 @@
-# SPDX-FileCopyrightText: 2026 File tags contributors
+# SPDX-FileCopyrightText: 2026 Personal tags contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # systemd user service. install.sh replaces @BINARY@.
 [Unit]
-Description=Synchronize file tags with Nextcloud
-Documentation=https://github.com/michael-markl/file-tags
+Description=Synchronize personal tags with Nextcloud
+Documentation=https://github.com/michael-markl/personal-tags
 # The Secret Service and the desktop client run in the graphical session.
 After=graphical-session.target
 PartOf=graphical-session.target
@@ -13,7 +13,7 @@ PartOf=graphical-session.target
 ExecStart=@BINARY@ run
 Restart=on-failure
 RestartSec=30
-Environment=FILE_TAGS_LOG=info
+Environment=PERSONAL_TAGS_LOG=info
 
 [Install]
 WantedBy=graphical-session.target

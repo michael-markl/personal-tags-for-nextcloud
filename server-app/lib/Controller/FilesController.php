@@ -3,15 +3,15 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\Controller;
+namespace OCA\PersonalTags\Controller;
 
-use OCA\FileTags\Exception\FileNotAccessibleException;
-use OCA\FileTags\Exception\InvalidTagException;
-use OCA\FileTags\Service\TagService;
+use OCA\PersonalTags\Exception\FileNotAccessibleException;
+use OCA\PersonalTags\Exception\InvalidTagException;
+use OCA\PersonalTags\Service\TagService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\ApiRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -20,7 +20,7 @@ use OCP\AppFramework\OCSController;
 use OCP\IRequest;
 use OCP\IUserSession;
 
-class FileTagsController extends OCSController {
+class FilesController extends OCSController {
 	public function __construct(
 		string $appName,
 		IRequest $request,
@@ -40,7 +40,7 @@ class FileTagsController extends OCSController {
 	#[ApiRoute(verb: 'GET', url: '/api/v1/files/{fileId}/tags', requirements: ['fileId' => '\d+'])]
 	public function get(int $fileId): DataResponse {
 		try {
-			return new DataResponse($this->tagService->getFileTags($this->userId(), $fileId));
+			return new DataResponse($this->tagService->getPersonalTags($this->userId(), $fileId));
 		} catch (FileNotAccessibleException) {
 			return new DataResponse(['message' => 'File not found'], Http::STATUS_NOT_FOUND);
 		}
@@ -63,7 +63,7 @@ class FileTagsController extends OCSController {
 			return new DataResponse(['message' => 'add and remove must be lists of tags'], Http::STATUS_BAD_REQUEST);
 		}
 		try {
-			return new DataResponse($this->tagService->changeFileTags($this->userId(), $fileId, array_values($add), array_values($remove)));
+			return new DataResponse($this->tagService->changePersonalTags($this->userId(), $fileId, array_values($add), array_values($remove)));
 		} catch (InvalidTagException $e) {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		} catch (FileNotAccessibleException) {
@@ -98,8 +98,8 @@ class FileTagsController extends OCSController {
 			return new DataResponse(['message' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
 		}
 		$files = [];
-		foreach ($tags as $fileId => $fileTags) {
-			$files[] = ['fileId' => $fileId, 'tags' => $fileTags];
+		foreach ($tags as $fileId => $personalTags) {
+			$files[] = ['fileId' => $fileId, 'tags' => $personalTags];
 		}
 		return new DataResponse(['files' => $files]);
 	}

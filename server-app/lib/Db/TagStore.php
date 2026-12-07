@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\Db;
+namespace OCA\PersonalTags\Db;
 
-use OCA\FileTags\Service\TagNormalizer;
+use OCA\PersonalTags\Service\TagNormalizer;
 use OCP\DB\Exception as DbException;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
@@ -20,9 +20,9 @@ use OCP\IDBConnection;
  * Tags passed in must already be normalized by TagNormalizer.
  */
 class TagStore {
-	public const ASSIGNMENTS = 'file_tags_assignments';
-	public const CHANGES = 'file_tags_changes';
-	public const COUNTERS = 'file_tags_counters';
+	public const ASSIGNMENTS = 'personal_tags_assignments';
+	public const CHANGES = 'personal_tags_changes';
+	public const COUNTERS = 'personal_tags_counters';
 
 	private const CHUNK_SIZE = 1000;
 	private const MAX_ATTEMPTS = 3;

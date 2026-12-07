@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\Settings;
+namespace OCA\PersonalTags\Settings;
 
-use OCA\FileTags\AppInfo\Application;
-use OCA\FileTags\Service\SettingsService;
+use OCA\PersonalTags\AppInfo\Application;
+use OCA\PersonalTags\Service\SettingsService;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\AppFramework\Services\IInitialState;
 use OCP\Settings\ISettings;

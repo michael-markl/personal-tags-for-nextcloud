@@ -1,5 +1,5 @@
 /*!
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
@@ -28,7 +28,7 @@ export interface TaggedFile {
 	tags: string[]
 }
 
-export interface FileTags {
+export interface PersonalTags {
 	tags: string[]
 	revision: number
 }
@@ -45,7 +45,7 @@ interface OcsResponse<T> {
 	ocs: { data: T }
 }
 
-const url = (path: string) => generateOcsUrl('/apps/file_tags/api/v1' + path)
+const url = (path: string) => generateOcsUrl('/apps/personal_tags/api/v1' + path)
 
 /** The tags that at least one accessible file of the user has. */
 export async function fetchVisibleTags(): Promise<VisibleTag[]> {
@@ -70,14 +70,14 @@ export async function fetchFilesWithTag(tag: string): Promise<TaggedFile[]> {
 	}
 }
 
-export async function fetchFileTags(fileId: number): Promise<FileTags> {
-	const response = await axios.get<OcsResponse<FileTags>>(url(`/files/${fileId}/tags`))
+export async function fetchPersonalTags(fileId: number): Promise<PersonalTags> {
+	const response = await axios.get<OcsResponse<PersonalTags>>(url(`/files/${fileId}/tags`))
 	return response.data.ocs.data
 }
 
 /** Adds and removes tags atomically on the server and returns the resulting tags. */
-export async function changeFileTags(fileId: number, add: string[], remove: string[]): Promise<FileTags> {
-	const response = await axios.patch<OcsResponse<FileTags>>(url(`/files/${fileId}/tags`), { add, remove })
+export async function changePersonalTags(fileId: number, add: string[], remove: string[]): Promise<PersonalTags> {
+	const response = await axios.patch<OcsResponse<PersonalTags>>(url(`/files/${fileId}/tags`), { add, remove })
 	return response.data.ocs.data
 }
 

@@ -1,17 +1,17 @@
 <!--
-  - SPDX-FileCopyrightText: 2026 File tags contributors
+  - SPDX-FileCopyrightText: 2026 Personal tags contributors
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
 	<NcSettingsSection
-		:name="t('file_tags', 'File tags')"
-		:description="t('file_tags', 'Tags are always stored with their exact case. This only changes how the web interface searches and groups them, for users who follow the default.')">
+		:name="t('personal_tags', 'Personal tags')"
+		:description="t('personal_tags', 'Tags are always stored with their exact case. This only changes how the web interface searches and groups them, for users who follow the default.')">
 		<NcCheckboxRadioSwitch
 			v-model="caseInsensitive"
 			type="switch"
 			:disabled="saving"
 			@update:model-value="save">
-			{{ t('file_tags', 'Case-insensitive tag search and display by default') }}
+			{{ t('personal_tags', 'Case-insensitive tag search and display by default') }}
 		</NcCheckboxRadioSwitch>
 	</NcSettingsSection>
 </template>

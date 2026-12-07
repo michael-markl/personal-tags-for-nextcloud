@@ -3,15 +3,15 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\Dav;
+namespace OCA\PersonalTags\Dav;
 
 use OCA\DAV\Connector\Sabre\Directory;
 use OCA\DAV\Connector\Sabre\Node;
-use OCA\FileTags\Db\TagStore;
+use OCA\PersonalTags\Db\TagStore;
 use OCP\IUserSession;
 use Sabre\DAV\ICollection;
 use Sabre\DAV\INode;
@@ -20,13 +20,13 @@ use Sabre\DAV\Server;
 use Sabre\DAV\ServerPlugin;
 
 /**
- * Adds the read-only property `ft:file-tags`, the current user's tags of a file as a JSON array.
+ * Adds the read-only property `pt:personal-tags`, the current user's tags of a file as a JSON array.
  *
  * Folder listings load the tags of all children with one query.
  */
-class FileTagsPlugin extends ServerPlugin {
-	public const NS = 'https://github.com/michael-markl/file-tags/ns';
-	public const TAGS_PROPERTY = '{' . self::NS . '}file-tags';
+class PersonalTagsPlugin extends ServerPlugin {
+	public const NS = 'https://github.com/michael-markl/personal-tags/ns';
+	public const TAGS_PROPERTY = '{' . self::NS . '}personal-tags';
 
 	/** @var array<int, list<string>> */
 	private array $cache = [];
@@ -41,7 +41,7 @@ class FileTagsPlugin extends ServerPlugin {
 
 	#[\Override]
 	public function initialize(Server $server): void {
-		$server->xml->namespaceMap[self::NS] = 'ft';
+		$server->xml->namespaceMap[self::NS] = 'pt';
 		$server->on('preloadCollection', $this->preloadCollection(...));
 		$server->on('preloadProperties', $this->preloadProperties(...));
 		$server->on('propFind', $this->propFind(...));

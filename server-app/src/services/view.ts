@@ -1,5 +1,5 @@
 /*!
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
@@ -13,7 +13,7 @@ import { NODE_ATTRIBUTE } from '../constants.ts'
 import { fetchFilesWithTag, fetchVisibleTags } from './api.ts'
 
 /** Root of the virtual folders the view shows, one per tag. */
-export const VIEW_ROOT = '/file-tags'
+export const VIEW_ROOT = '/personal-tags'
 
 function owner(): string {
 	return getCurrentUser()?.uid ?? 'anonymous'
@@ -49,7 +49,7 @@ export function tagToFolder(tag: VisibleTag): Folder {
 		owner: owner(),
 		displayname: tag.name,
 		permissions: Permission.READ,
-		attributes: { 'is-file-tag': true, 'file-tag-count': tag.count },
+		attributes: { 'is-personal-tag': true, 'personal-tag-count': tag.count },
 	})
 }
 
@@ -74,7 +74,7 @@ export function taggedFileToNode(file: TaggedFile): INode {
 }
 
 /**
- * Contents of the "File tags" view: the tags at the root, the files of one tag below it.
+ * Contents of the "Personal tags" view: the tags at the root, the files of one tag below it.
  *
  * @param path - "/" or "/<tag>"
  */
@@ -95,7 +95,7 @@ export async function getContents(path = '/'): Promise<ContentsWithRoot> {
 	const name = decodeURIComponent(path.replace(/^\//, ''))
 	const tag = tags.find((candidate) => candidate.name === name)
 	if (!tag) {
-		throw new Error('File tag not found')
+		throw new Error('Personal tag not found')
 	}
 	const files = await fetchFilesWithTag(tag.name)
 	return { folder: tagToFolder(tag), contents: files.map(taggedFileToNode) }

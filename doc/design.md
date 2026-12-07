@@ -1,8 +1,8 @@
-# File tags: design
+# Personal tags for Nextcloud: design
 
 Status: draft for review.
 
-File tags are personal labels on files, like Finder tags on macOS or
+Personal tags are labels on files that only their user sees, like Finder tags on macOS or
 `user.xdg.tags` on Linux. This project makes them available everywhere a
 user works with their Nextcloud files:
 
@@ -46,7 +46,7 @@ never touches content.
           |  xattr                                                 |
           v                                                        v
  +------------------+   HTTPS (OCS API)   +-----------------------------------+
- |  file-tags       | <-----------------> |  file_tags server app             |
+ |  personal-tags       | <-----------------> |  personal_tags server app             |
  |  daemon (Rust)   |                     |  - tag storage, change log        |
  +------------------+                     |  - OCS API, WebDAV property       |
    | reads (read-only)                    |  - Files app: filter, view, tab   |
@@ -79,9 +79,9 @@ in a file's attribute are synchronized as they are.
 
 | Table | Columns | Purpose |
 |---|---|---|
-| `file_tags_assignments` | `user_id`, `file_id`, `tag`, `tag_hash`, `tag_folded_hash` | the tags; unique over (`user_id`, `file_id`, `tag_hash`); indexes on (`user_id`, `tag_hash`), (`user_id`, `tag_folded_hash`) and (`file_id`) |
-| `file_tags_changes` | `user_id`, `file_id`, `revision` | the latest revision at which the tags of a file changed for a user; unique over (`user_id`, `file_id`); index on (`user_id`, `revision`) for the change feed |
-| `file_tags_counters` | `user_id`, `revision`, `purged_revision` | the latest revision handed out for a user, and up to which revision change records may have been purged |
+| `personal_tags_assignments` | `user_id`, `file_id`, `tag`, `tag_hash`, `tag_folded_hash` | the tags; unique over (`user_id`, `file_id`, `tag_hash`); indexes on (`user_id`, `tag_hash`), (`user_id`, `tag_folded_hash`) and (`file_id`) |
+| `personal_tags_changes` | `user_id`, `file_id`, `revision` | the latest revision at which the tags of a file changed for a user; unique over (`user_id`, `file_id`); index on (`user_id`, `revision`) for the change feed |
+| `personal_tags_counters` | `user_id`, `revision`, `purged_revision` | the latest revision handed out for a user, and up to which revision change records may have been purged |
 
 Tags are compared through hashes, never through the `tag` column:
 
@@ -101,7 +101,7 @@ Every change of a user's tags on a file, in one transaction:
 
 1. increments the user's counter,
 2. updates the assignments,
-3. stores the new revision for (`user_id`, `file_id`) in `file_tags_changes`.
+3. stores the new revision for (`user_id`, `file_id`) in `personal_tags_changes`.
 
 Because only the latest revision per file is kept, the change log stays as
 large as the number of tagged files, not the number of changes. A file whose
@@ -133,7 +133,7 @@ the text `<message> <body>` to that user's connected clients. Custom messages
 are not debounced.
 
 - After each request that changed tags, the app sends one message per affected
-  user: `file_tags_changed {"revision": <latest revision>}`. A request that
+  user: `personal_tags_changed {"revision": <latest revision>}`. A request that
   changes many files still sends one message, not one per file.
 - A client that already has that revision ignores the message, so a daemon
   that made the change itself does nothing extra.
@@ -151,7 +151,7 @@ detection cannot see them; the app does not depend on it.
 
 ### API
 
-OCS endpoints under `/ocs/v2.php/apps/file_tags/api/v1`, all for the current
+OCS endpoints under `/ocs/v2.php/apps/personal_tags/api/v1`, all for the current
 user:
 
 | Method and path | Purpose |
@@ -175,7 +175,7 @@ Every endpoint first checks that the user can access the file
 `404` otherwise, so the API never confirms that an inaccessible file exists.
 
 The app also adds a read-only WebDAV property,
-`{https://github.com/michael-markl/file-tags/ns}file-tags`, holding the user's tags
+`{https://github.com/michael-markl/personal-tags/ns}personal-tags`, holding the user's tags
 of a file as a JSON array, through a Sabre plugin registered in
 `appinfo/info.xml` (which requires the app type `dav`), with preloading for
 folder listings. The
@@ -208,7 +208,7 @@ feed or the daemon.
 | | Setting off | Setting on |
 |---|---|---|
 | `GET /tags` | one entry per exact tag | one entry per case-folded tag, with all variants listed; shown under its most used variant (ties: the first in sort order); the count includes files with any variant |
-| `GET /tags/{tag}/files`, list filter, "File tags" view | files with exactly this tag | files with any variant of this tag |
+| `GET /tags/{tag}/files`, list filter, "Personal tags" view | files with exactly this tag | files with any variant of this tag |
 | Sidebar tab | a file's tags as stored | a file's tags as stored; adding a tag that differs only in case from one the file already has is treated as already present |
 | Tag suggestions while typing | exact | variants grouped |
 
@@ -236,7 +236,7 @@ Nextcloud 32's. The integration uses the public frontend APIs of
 |---|---|
 | tags in folder listings | `registerDavProperty()` |
 | filter a listing by tag | `registerFileListFilter()` |
-| "File tags" view with all files of a tag | `Navigation.register(new View(...))` |
+| "Personal tags" view with all files of a tag | `Navigation.register(new View(...))` |
 | show and edit the tags of a file | `registerSidebarTab()` |
 
 Details:
@@ -258,7 +258,7 @@ Details:
 ### Platforms
 
 Linux and macOS in the first version. Windows could follow, but its blocker is
-where tags would live, not the daemon: Windows has no general file tags like
+where tags would live, not the daemon: Windows has no general personal tags like
 Finder tags or `user.xdg.tags`. The "Tags" property in Explorer
 (System.Keywords) exists only for some file types and is stored inside the
 file's content, so writing it would change content and trigger uploads. The
@@ -295,7 +295,7 @@ with a clear message, if it doesn't recognize it.
 
 ### Logging in
 
-The daemon cannot use the desktop client's stored credentials. `file-tags
+The daemon cannot use the desktop client's stored credentials. `personal-tags
 login` runs Login Flow v2 for each account in the client's configuration (the
 user confirms in the browser), checks that the login belongs to the user the
 client syncs, and stores the app password in the system keyring: Secret
@@ -356,7 +356,7 @@ in **strict mode** (see "Reconciliation").
   as a safety net (inotify watches are limited and events can be dropped).
 - **Remote:** the change feed, fetched at startup, after reconnecting, and
   then:
-  - **with notify_push:** whenever a `file_tags_changed` message arrives with a
+  - **with notify_push:** whenever a `personal_tags_changed` message arrives with a
     newer revision. The daemon opens its own WebSocket to notify_push (the URL
     is in the server's capabilities) and logs in with its app password. It
     still polls every **15 minutes** as a safety net against missed messages.
@@ -485,12 +485,12 @@ Rules that keep data safe:
 ### Running
 
 `daemon/packaging/install.sh` copies the binary to `~/.local/bin` and installs
-a systemd user service (`file-tags.service`, started with the graphical session,
+a systemd user service (`personal-tags.service`, started with the graphical session,
 where the Secret Service runs) on Linux, or a launchd agent
-(`com.github.michael-markl.file-tags`) on macOS. Both restart the daemon after
+(`com.github.michael-markl.personal-tags`) on macOS. Both restart the daemon after
 a failure, at most every 30 seconds, so it also starts working once the user
-logs in with `file-tags login`. Logs go to journald on Linux and to
-`~/Library/Logs/file-tags.log` on macOS; `FILE_TAGS_LOG` sets the level.
+logs in with `personal-tags login`. Logs go to journald on Linux and to
+`~/Library/Logs/personal-tags.log` on macOS; `PERSONAL_TAGS_LOG` sets the level.
 
 ### macOS specifics
 

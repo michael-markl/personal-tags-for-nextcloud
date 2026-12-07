@@ -1,7 +1,7 @@
-// SPDX-FileCopyrightText: 2026 File tags contributors
+// SPDX-FileCopyrightText: 2026 Personal tags contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! Client for the file tags app's OCS API.
+//! Client for the personal tags app's OCS API.
 
 use crate::tags::TagSet;
 use reqwest::StatusCode;
@@ -32,7 +32,7 @@ pub enum ApiError {
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
-pub struct FileTags {
+pub struct PersonalTags {
     pub tags: TagSet,
     pub revision: u64,
 }
@@ -57,7 +57,7 @@ pub struct ChangesPage {
 /// What the server offers, from its capabilities.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Capabilities {
-    /// The file tags app's API version; `None` if the app is not enabled.
+    /// The personal tags app's API version; `None` if the app is not enabled.
     pub api_version: Option<u64>,
     /// The notify_push WebSocket, if notify_push is installed.
     pub push_websocket: Option<String>,
@@ -87,7 +87,7 @@ impl Client {
     /// A client for the server at `server_url`, logging in with an app password.
     pub fn new(server_url: &str, user: &str, password: &str) -> Result<Self, ApiError> {
         let http = reqwest::Client::builder()
-            .user_agent(concat!("file-tags-daemon/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("personal-tags-daemon/", env!("CARGO_PKG_VERSION")))
             .timeout(Duration::from_secs(60))
             .build()?;
         Ok(Self {
@@ -131,11 +131,13 @@ impl Client {
             .await?;
         let capabilities = &value["capabilities"];
         Ok(Capabilities {
-            api_version: capabilities["file_tags"]["api-version"].as_u64(),
+            api_version: capabilities["personal_tags"]["api-version"].as_u64(),
             push_websocket: capabilities["notify_push"]["endpoints"]["websocket"]
                 .as_str()
                 .map(str::to_string),
-            push_message: capabilities["file_tags"]["push-message"].as_str().map(str::to_string),
+            push_message: capabilities["personal_tags"]["push-message"]
+                .as_str()
+                .map(str::to_string),
         })
     }
 
@@ -154,25 +156,25 @@ impl Client {
     /// One page of the change feed after `since`.
     pub async fn changes(&self, since: u64) -> Result<ChangesPage, ApiError> {
         let request = self
-            .request(reqwest::Method::GET, "/apps/file_tags/api/v1/changes")
+            .request(reqwest::Method::GET, "/apps/personal_tags/api/v1/changes")
             .query(&[("since", since.to_string()), ("limit", PAGE_SIZE.to_string())]);
         self.send(request).await
     }
 
-    pub async fn file_tags(&self, file_id: u64) -> Result<FileTags, ApiError> {
+    pub async fn personal_tags(&self, file_id: u64) -> Result<PersonalTags, ApiError> {
         self.send(self.request(
             reqwest::Method::GET,
-            &format!("/apps/file_tags/api/v1/files/{file_id}/tags"),
+            &format!("/apps/personal_tags/api/v1/files/{file_id}/tags"),
         ))
         .await
     }
 
     /// Adds and removes tags atomically on the server; returns the resulting tags.
-    pub async fn change_tags(&self, file_id: u64, add: &TagSet, remove: &TagSet) -> Result<FileTags, ApiError> {
+    pub async fn change_tags(&self, file_id: u64, add: &TagSet, remove: &TagSet) -> Result<PersonalTags, ApiError> {
         let request = self
             .request(
                 reqwest::Method::PATCH,
-                &format!("/apps/file_tags/api/v1/files/{file_id}/tags"),
+                &format!("/apps/personal_tags/api/v1/files/{file_id}/tags"),
             )
             .json(&serde_json::json!({ "add": add, "remove": remove }));
         self.send(request).await
@@ -198,7 +200,7 @@ mod tests {
     async fn sends_authenticated_ocs_requests() {
         let server = MockServer::start().await;
         Mock::given(method("GET"))
-            .and(path("/ocs/v2.php/apps/file_tags/api/v1/changes"))
+            .and(path("/ocs/v2.php/apps/personal_tags/api/v1/changes"))
             .and(query_param("since", "7"))
             .and(query_param("limit", "500"))
             .and(basic_auth("alice", "app-password"))
@@ -228,7 +230,7 @@ mod tests {
     async fn sends_only_additions_and_removals() {
         let server = MockServer::start().await;
         Mock::given(method("PATCH"))
-            .and(path("/ocs/v2.php/apps/file_tags/api/v1/files/5/tags"))
+            .and(path("/ocs/v2.php/apps/personal_tags/api/v1/files/5/tags"))
             .and(body_json(serde_json::json!({ "add": ["new"], "remove": ["old"] })))
             .respond_with(ocs(serde_json::json!({ "tags": ["keep", "new"], "revision": 3 })))
             .mount(&server)
@@ -238,7 +240,7 @@ mod tests {
         let result = client.change_tags(5, &set(&["new"]), &set(&["old"])).await.unwrap();
         assert_eq!(
             result,
-            FileTags {
+            PersonalTags {
                 tags: set(&["keep", "new"]),
                 revision: 3
             }
@@ -248,11 +250,11 @@ mod tests {
     #[tokio::test]
     async fn maps_error_statuses() {
         let server = MockServer::start().await;
-        Mock::given(path("/ocs/v2.php/apps/file_tags/api/v1/files/1/tags"))
+        Mock::given(path("/ocs/v2.php/apps/personal_tags/api/v1/files/1/tags"))
             .respond_with(ResponseTemplate::new(404))
             .mount(&server)
             .await;
-        Mock::given(path("/ocs/v2.php/apps/file_tags/api/v1/changes"))
+        Mock::given(path("/ocs/v2.php/apps/personal_tags/api/v1/changes"))
             .respond_with(ResponseTemplate::new(410))
             .mount(&server)
             .await;
@@ -260,17 +262,17 @@ mod tests {
             .respond_with(ResponseTemplate::new(401))
             .mount(&server)
             .await;
-        Mock::given(path("/ocs/v2.php/apps/file_tags/api/v1/files/2/tags"))
+        Mock::given(path("/ocs/v2.php/apps/personal_tags/api/v1/files/2/tags"))
             .respond_with(ResponseTemplate::new(503))
             .mount(&server)
             .await;
 
         let client = Client::new(&server.uri(), "alice", "pw").unwrap();
-        assert!(matches!(client.file_tags(1).await, Err(ApiError::NotFound)));
+        assert!(matches!(client.personal_tags(1).await, Err(ApiError::NotFound)));
         assert!(matches!(client.changes(1).await, Err(ApiError::Gone)));
         assert!(matches!(client.user_id().await, Err(ApiError::Unauthorized)));
         assert!(matches!(
-            client.file_tags(2).await,
+            client.personal_tags(2).await,
             Err(ApiError::Status(StatusCode::SERVICE_UNAVAILABLE))
         ));
     }
@@ -280,7 +282,7 @@ mod tests {
         let server = MockServer::start().await;
         Mock::given(path("/ocs/v2.php/cloud/capabilities"))
             .respond_with(ocs(serde_json::json!({ "capabilities": {
-                "file_tags": { "api-version": 1, "notify-push": true, "push-message": "file_tags_changed" },
+                "personal_tags": { "api-version": 1, "notify-push": true, "push-message": "personal_tags_changed" },
                 "notify_push": { "endpoints": { "websocket": "wss://cloud.example/push/ws" } }
             }})))
             .mount(&server)
@@ -296,7 +298,7 @@ mod tests {
             capabilities.push_websocket.as_deref(),
             Some("wss://cloud.example/push/ws")
         );
-        assert_eq!(capabilities.push_message.as_deref(), Some("file_tags_changed"));
+        assert_eq!(capabilities.push_message.as_deref(), Some("personal_tags_changed"));
     }
 
     #[tokio::test]

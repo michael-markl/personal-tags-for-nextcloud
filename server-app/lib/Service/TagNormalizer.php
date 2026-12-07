@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\Service;
+namespace OCA\PersonalTags\Service;
 
 use Normalizer;
-use OCA\FileTags\Exception\InvalidTagException;
+use OCA\PersonalTags\Exception\InvalidTagException;
 
 /**
  * Validates tag names and derives the keys used for exact and case-insensitive matching.

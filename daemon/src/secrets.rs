@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 File tags contributors
+// SPDX-FileCopyrightText: 2026 Personal tags contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Storage of app passwords: the system keyring in production, memory in tests.
@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
-const SERVICE: &str = "file-tags-daemon";
+const SERVICE: &str = "personal-tags-daemon";
 
 pub trait SecretStore: Send + Sync {
     fn get(&self, account: &str) -> Result<Option<String>, String>;

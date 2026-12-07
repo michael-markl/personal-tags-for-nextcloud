@@ -1,19 +1,19 @@
 <!--
-  - SPDX-FileCopyrightText: 2026 File tags contributors
+  - SPDX-FileCopyrightText: 2026 Personal tags contributors
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-	<div class="file-tags-tab">
-		<p v-if="error" class="file-tags-tab__error">
+	<div class="personal-tags-tab">
+		<p v-if="error" class="personal-tags-tab__error">
 			{{ error }}
 		</p>
-		<ul v-if="tags.length > 0" class="file-tags-tab__list" :aria-label="t('file_tags', 'Tags of this file')">
-			<li v-for="tag of tags" :key="tag" class="file-tags-tab__tag">
+		<ul v-if="tags.length > 0" class="personal-tags-tab__list" :aria-label="t('personal_tags', 'Tags of this file')">
+			<li v-for="tag of tags" :key="tag" class="personal-tags-tab__tag">
 				<NcIconSvgWrapper :path="mdiTagOutline" :size="16" />
-				<span class="file-tags-tab__name">{{ tag }}</span>
+				<span class="personal-tags-tab__name">{{ tag }}</span>
 				<NcButton
 					variant="tertiary-no-background"
-					:aria-label="t('file_tags', 'Remove tag {tag}', { tag })"
+					:aria-label="t('personal_tags', 'Remove tag {tag}', { tag })"
 					:disabled="busy"
 					@click="remove(tag)">
 					<template #icon>
@@ -22,13 +22,13 @@
 				</NcButton>
 			</li>
 		</ul>
-		<p v-else-if="!loading" class="file-tags-tab__empty">
-			{{ t('file_tags', 'No tags yet') }}
+		<p v-else-if="!loading" class="personal-tags-tab__empty">
+			{{ t('personal_tags', 'No tags yet') }}
 		</p>
-		<form class="file-tags-tab__add" @submit.prevent="add">
+		<form class="personal-tags-tab__add" @submit.prevent="add">
 			<NcTextField
 				v-model="newTag"
-				:label="t('file_tags', 'Add a tag')"
+				:label="t('personal_tags', 'Add a tag')"
 				:disabled="busy || loading"
 				:list="datalistId" />
 			<datalist :id="datalistId">
@@ -50,7 +50,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcIconSvgWrapper from '@nextcloud/vue/components/NcIconSvgWrapper'
 import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { APP_ID } from '../constants.ts'
-import { changeFileTags, fetchFileTags, fetchVisibleTags } from '../services/api.ts'
+import { changePersonalTags, fetchPersonalTags, fetchVisibleTags } from '../services/api.ts'
 import { isAlreadyTagged, setNodeTags, validateTag } from '../utils/tags.ts'
 
 const props = defineProps<{
@@ -59,7 +59,7 @@ const props = defineProps<{
 }>()
 
 const caseInsensitive = loadState<boolean>(APP_ID, 'case-insensitive', false)
-const datalistId = `file-tags-suggestions-${Math.random().toString(36).slice(2)}`
+const datalistId = `personal-tags-suggestions-${Math.random().toString(36).slice(2)}`
 
 const tags = ref<string[]>([])
 const known = ref<string[]>([])
@@ -83,10 +83,10 @@ async function load(node: INode): Promise<void> {
 	loading.value = true
 	error.value = ''
 	try {
-		const [fileTags, visible] = await Promise.all([fetchFileTags(node.fileid), fetchVisibleTags()])
+		const [personalTags, visible] = await Promise.all([fetchPersonalTags(node.fileid), fetchVisibleTags()])
 		// Ignore late answers for a node the user already left.
 		if (props.node.fileid === node.fileid) {
-			tags.value = fileTags.tags
+			tags.value = personalTags.tags
 			known.value = visible.flatMap((tag) => tag.variants)
 		}
 	} catch {
@@ -104,7 +104,7 @@ async function apply(addTags: string[], removeTags: string[]): Promise<void> {
 	busy.value = true
 	error.value = ''
 	try {
-		const result = await changeFileTags(fileid, addTags, removeTags)
+		const result = await changePersonalTags(fileid, addTags, removeTags)
 		if (props.node.fileid === fileid) {
 			tags.value = result.tags
 			setNodeTags(props.node, result.tags)
@@ -142,31 +142,31 @@ watch(() => props.node, (node) => {
 </script>
 
 <style scoped>
-.file-tags-tab {
+.personal-tags-tab {
 	display: flex;
 	flex-direction: column;
 	gap: calc(2 * var(--default-grid-baseline));
 	padding: calc(2 * var(--default-grid-baseline));
 }
 
-.file-tags-tab__list {
+.personal-tags-tab__list {
 	display: flex;
 	flex-direction: column;
 	gap: var(--default-grid-baseline);
 }
 
-.file-tags-tab__tag {
+.personal-tags-tab__tag {
 	display: flex;
 	align-items: center;
 	gap: var(--default-grid-baseline);
 }
 
-.file-tags-tab__name {
+.personal-tags-tab__name {
 	flex: 1;
 	overflow-wrap: anywhere;
 }
 
-.file-tags-tab__error {
+.personal-tags-tab__error {
 	color: var(--color-text-error, var(--color-error));
 }
 </style>

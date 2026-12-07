@@ -3,16 +3,16 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\Service;
+namespace OCA\PersonalTags\Service;
 
-use OCA\FileTags\Db\TagStore;
-use OCA\FileTags\Exception\FileNotAccessibleException;
-use OCA\FileTags\Exception\InvalidTagException;
-use OCA\FileTags\Exception\RevisionPurgedException;
+use OCA\PersonalTags\Db\TagStore;
+use OCA\PersonalTags\Exception\FileNotAccessibleException;
+use OCA\PersonalTags\Exception\InvalidTagException;
+use OCA\PersonalTags\Exception\RevisionPurgedException;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
@@ -43,7 +43,7 @@ class TagService {
 	 * @return array{tags: list<string>, revision: int}
 	 * @throws FileNotAccessibleException
 	 */
-	public function getFileTags(string $userId, int $fileId): array {
+	public function getPersonalTags(string $userId, int $fileId): array {
 		$this->nodeCache = [];
 		$this->requireNode($userId, $fileId);
 		return [
@@ -61,7 +61,7 @@ class TagService {
 	 * @throws InvalidTagException if a tag is invalid or both added and removed
 	 * @throws FileNotAccessibleException
 	 */
-	public function changeFileTags(string $userId, int $fileId, array $add, array $remove): array {
+	public function changePersonalTags(string $userId, int $fileId, array $add, array $remove): array {
 		$add = $this->normalizer->normalizeAll($add);
 		$remove = $this->normalizer->normalizeAll($remove);
 		if (array_intersect($add, $remove) !== []) {

@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\Tests\Unit;
+namespace OCA\PersonalTags\Tests\Unit;
 
-use OCA\FileTags\Service\SettingsService;
+use OCA\PersonalTags\Service\SettingsService;
 use OCP\Config\IUserConfig;
 use OCP\IAppConfig;
 use PHPUnit\Framework\Attributes\DataProvider;

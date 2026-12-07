@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\Tests\Unit;
+namespace OCA\PersonalTags\Tests\Unit;
 
-use OCA\FileTags\Exception\InvalidTagException;
-use OCA\FileTags\Service\TagNormalizer;
+use OCA\PersonalTags\Exception\InvalidTagException;
+use OCA\PersonalTags\Service\TagNormalizer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

@@ -1,11 +1,11 @@
-// SPDX-FileCopyrightText: 2026 File tags contributors
+// SPDX-FileCopyrightText: 2026 Personal tags contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-//! `file-tags`: synchronizes the tags of files synced by the Nextcloud desktop client.
+//! `personal-tags`: synchronizes the tags of files synced by the Nextcloud desktop client.
 
 use clap::{Parser, Subcommand};
-use file_tags_daemon::secrets::{FileStore, KeyringStore, SecretStore};
-use file_tags_daemon::{api, client_config, daemon, login, socket, tags};
+use personal_tags_daemon::secrets::{FileStore, KeyringStore, SecretStore};
+use personal_tags_daemon::{api, client_config, daemon, login, socket, tags};
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
@@ -13,7 +13,7 @@ use std::time::Duration;
 #[derive(Parser)]
 #[command(
     version,
-    about = "Synchronizes Finder and file manager tags of Nextcloud-synced files with the file tags app"
+    about = "Synchronizes Finder and file manager tags of Nextcloud-synced files with the personal tags app"
 )]
 struct Cli {
     /// The desktop client's configuration file
@@ -71,7 +71,7 @@ fn accounts(cli: &Cli) -> Result<Vec<client_config::ClientAccount>, String> {
 }
 
 fn default_state_path() -> Option<PathBuf> {
-    let dirs = directories::ProjectDirs::from("com.github", "michael-markl", "file-tags")?;
+    let dirs = directories::ProjectDirs::from("com.github", "michael-markl", "personal-tags")?;
     Some(
         dirs.state_dir()
             .unwrap_or_else(|| dirs.data_local_dir())
@@ -95,7 +95,7 @@ async fn login_command(cli: &Cli, server: Option<&str>, secrets: &dyn SecretStor
             .await
             .map_err(|error| error.to_string())?;
         println!(
-            "To allow file-tags to access {} as {}, open:\n\n  {}\n",
+            "To allow personal-tags to access {} as {}, open:\n\n  {}\n",
             account.server_url, account.user, flow.login
         );
         let credentials = login::wait(&flow, Duration::from_secs(2), Duration::from_secs(20 * 60))
@@ -125,7 +125,7 @@ async fn status_command(cli: &Cli, secrets: &dyn SecretStore) -> Result<(), Stri
             if logged_in {
                 "logged in"
             } else {
-                "not logged in: run `file-tags login`"
+                "not logged in: run `personal-tags login`"
             }
         );
         for folder in &account.folders {
@@ -147,7 +147,9 @@ async fn status_command(cli: &Cli, secrets: &dyn SecretStore) -> Result<(), Stri
 #[tokio::main]
 async fn main() -> ExitCode {
     tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::try_from_env("FILE_TAGS_LOG").unwrap_or_else(|_| "info".into()))
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_env("PERSONAL_TAGS_LOG").unwrap_or_else(|_| "info".into()),
+        )
         .init();
     let cli = Cli::parse();
     let secrets: Box<dyn SecretStore> = match &cli.credentials_file {
@@ -185,7 +187,7 @@ async fn main() -> ExitCode {
                 state_path: state
                     .clone()
                     .or_else(default_state_path)
-                    .unwrap_or_else(|| PathBuf::from("file-tags-state.db")),
+                    .unwrap_or_else(|| PathBuf::from("personal-tags-state.db")),
                 socket_path: socket_path.clone().or_else(socket::default_path),
                 poll_interval: Duration::from_secs(*poll_interval),
                 scan_interval: Duration::from_secs(*scan_interval),
@@ -200,7 +202,7 @@ async fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("file-tags: {error}");
+            eprintln!("personal-tags: {error}");
             ExitCode::FAILURE
         }
     }

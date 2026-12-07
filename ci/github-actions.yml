@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2026 File tags contributors
+# SPDX-FileCopyrightText: 2026 Personal tags contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Copy to .github/workflows/ci.yml to enable. It lives here because the tool that created the
@@ -62,7 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          path: file-tags
+          path: personal-tags
       - uses: actions/checkout@v4
         with:
           repository: nextcloud/server
@@ -77,12 +77,12 @@ jobs:
       - name: Install Nextcloud with the app
         working-directory: server
         run: |
-          ln -s "$GITHUB_WORKSPACE/file-tags/server-app" apps/file_tags
+          ln -s "$GITHUB_WORKSPACE/personal-tags/server-app" apps/personal_tags
           php occ maintenance:install --database=sqlite --admin-user=admin --admin-pass=admin
-          php occ app:enable file_tags
+          php occ app:enable personal_tags
           composer install --working-dir=vendor-bin/phpunit --no-interaction
       - name: PHPUnit
-        working-directory: file-tags/server-app
+        working-directory: personal-tags/server-app
         env:
           NEXTCLOUD_ROOT: ${{ github.workspace }}/server
         run: "$NEXTCLOUD_ROOT/vendor-bin/phpunit/vendor/bin/phpunit -c phpunit.xml"

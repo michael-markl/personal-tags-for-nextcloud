@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 File tags contributors
+// SPDX-FileCopyrightText: 2026 Personal tags contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The macOS Finder tag attribute: a binary property list holding an array of strings, each

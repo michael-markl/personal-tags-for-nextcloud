@@ -1,14 +1,14 @@
 <!--
-  - SPDX-FileCopyrightText: 2026 File tags contributors
+  - SPDX-FileCopyrightText: 2026 Personal tags contributors
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
-	<div class="file-tags-filter">
+	<div class="personal-tags-filter">
 		<NcTextField
 			v-if="available.length > 5"
 			v-model="query"
 			type="search"
-			:label="t('file_tags', 'Search file tags')" />
+			:label="t('personal_tags', 'Search personal tags')" />
 		<NcButton
 			v-for="tag of shown"
 			:key="tag.name"
@@ -23,13 +23,13 @@
 			{{ tag.name }}
 		</NcButton>
 		<span v-if="!loading && shown.length === 0">
-			{{ t('file_tags', 'No file tags yet') }}
+			{{ t('personal_tags', 'No personal tags yet') }}
 		</span>
 	</div>
 </template>
 
 <script setup lang="ts">
-import type { FileTagsFilter } from '../filters/FileTagsFilter.ts'
+import type { PersonalTagsFilter } from '../filters/PersonalTagsFilter.ts'
 import type { VisibleTag } from '../services/api.ts'
 
 import { mdiTagOutline } from '@mdi/js'
@@ -41,7 +41,7 @@ import NcTextField from '@nextcloud/vue/components/NcTextField'
 import { fetchVisibleTags } from '../services/api.ts'
 
 const props = defineProps<{
-	filter: FileTagsFilter
+	filter: PersonalTagsFilter
 }>()
 
 const loading = ref(true)
@@ -91,7 +91,7 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.file-tags-filter {
+.personal-tags-filter {
 	display: flex;
 	flex-direction: column;
 	gap: var(--default-grid-baseline);

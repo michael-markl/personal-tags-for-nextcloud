@@ -1,10 +1,10 @@
 [package]
-name = "file_tags_daemon"
+name = "personal_tags_daemon"
 version = "0.1.0"
 edition = "2024"
-description = "Synchronizes Finder and Linux file manager tags of Nextcloud-synced files with the file tags app"
+description = "Synchronizes Finder and Linux file manager tags of Nextcloud-synced files with the personal tags app"
 license = "AGPL-3.0-or-later"
-repository = "https://github.com/michael-markl/file-tags"
+repository = "https://github.com/michael-markl/personal-tags"
 rust-version = "1.88"
 
 [dependencies]

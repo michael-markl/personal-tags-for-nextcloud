@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
@@ -11,4 +11,4 @@ declare(strict_types=1);
 $serverRoot = getenv('NEXTCLOUD_ROOT') ?: __DIR__ . '/../../..';
 require_once $serverRoot . '/tests/bootstrap.php';
 
-\OCP\Server::get(\OCP\App\IAppManager::class)->loadApp('file_tags');
+\OCP\Server::get(\OCP\App\IAppManager::class)->loadApp('personal_tags');

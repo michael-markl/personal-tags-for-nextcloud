@@ -1,5 +1,5 @@
 /*!
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
@@ -13,18 +13,18 @@ function node(attributes: Record<string, unknown> = {}): File {
 
 describe('getNodeTags', () => {
 	it('parses the JSON property', () => {
-		expect(getNodeTags(node({ 'file-tags': '["Work","R&D/2026"]' }))).toEqual(['Work', 'R&D/2026'])
+		expect(getNodeTags(node({ 'personal-tags': '["Work","R&D/2026"]' }))).toEqual(['Work', 'R&D/2026'])
 	})
 
 	it('accepts an already parsed array and drops non-strings', () => {
-		expect(getNodeTags(node({ 'file-tags': ['a', 1, null, 'b'] }))).toEqual(['a', 'b'])
+		expect(getNodeTags(node({ 'personal-tags': ['a', 1, null, 'b'] }))).toEqual(['a', 'b'])
 	})
 
 	it('treats a missing, empty or malformed property as no tags', () => {
 		expect(getNodeTags(node())).toEqual([])
-		expect(getNodeTags(node({ 'file-tags': '' }))).toEqual([])
-		expect(getNodeTags(node({ 'file-tags': '{not json' }))).toEqual([])
-		expect(getNodeTags(node({ 'file-tags': '{"a":1}' }))).toEqual([])
+		expect(getNodeTags(node({ 'personal-tags': '' }))).toEqual([])
+		expect(getNodeTags(node({ 'personal-tags': '{not json' }))).toEqual([])
+		expect(getNodeTags(node({ 'personal-tags': '{"a":1}' }))).toEqual([])
 	})
 })
 
@@ -32,7 +32,7 @@ describe('setNodeTags', () => {
 	it('stores tags in the property format', () => {
 		const file = node()
 		setNodeTags(file, ['x', 'y'])
-		expect(file.attributes['file-tags']).toBe('["x","y"]')
+		expect(file.attributes['personal-tags']).toBe('["x","y"]')
 		expect(getNodeTags(file)).toEqual(['x', 'y'])
 	})
 })

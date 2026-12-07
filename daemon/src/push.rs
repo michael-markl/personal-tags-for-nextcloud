@@ -1,10 +1,10 @@
-// SPDX-FileCopyrightText: 2026 File tags contributors
+// SPDX-FileCopyrightText: 2026 Personal tags contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! notify_push: the server announces tag changes over a WebSocket.
 //!
 //! After connecting, the client sends its user name and password as two text messages. The server
-//! answers `authenticated` and then sends messages such as `file_tags_changed {"revision": 12}`.
+//! answers `authenticated` and then sends messages such as `personal_tags_changed {"revision": 12}`.
 
 use futures_util::{SinkExt, StreamExt};
 use std::time::Duration;
@@ -89,22 +89,25 @@ mod tests {
 
     #[test]
     fn parses_messages() {
-        assert_eq!(parse("authenticated", "file_tags_changed"), PushEvent::Authenticated);
         assert_eq!(
-            parse(r#"file_tags_changed {"revision":12}"#, "file_tags_changed"),
+            parse("authenticated", "personal_tags_changed"),
+            PushEvent::Authenticated
+        );
+        assert_eq!(
+            parse(r#"personal_tags_changed {"revision":12}"#, "personal_tags_changed"),
             PushEvent::TagsChanged(Some(12))
         );
         assert_eq!(
-            parse("file_tags_changed", "file_tags_changed"),
+            parse("personal_tags_changed", "personal_tags_changed"),
             PushEvent::TagsChanged(None)
         );
         assert_eq!(
-            parse("file_tags_changed {bad", "file_tags_changed"),
+            parse("personal_tags_changed {bad", "personal_tags_changed"),
             PushEvent::TagsChanged(None)
         );
-        assert_eq!(parse("notify_file", "file_tags_changed"), PushEvent::Other);
+        assert_eq!(parse("notify_file", "personal_tags_changed"), PushEvent::Other);
         assert_eq!(
-            parse("err: Invalid credentials", "file_tags_changed"),
+            parse("err: Invalid credentials", "personal_tags_changed"),
             PushEvent::InvalidCredentials
         );
     }
@@ -123,7 +126,7 @@ mod tests {
             socket.send(Message::text("authenticated")).await.unwrap();
             socket.send(Message::text("notify_file")).await.unwrap();
             socket
-                .send(Message::text(r#"file_tags_changed {"revision":7}"#))
+                .send(Message::text(r#"personal_tags_changed {"revision":7}"#))
                 .await
                 .unwrap();
             socket.next().await;
@@ -134,7 +137,7 @@ mod tests {
             format!("ws://{address}"),
             "alice".into(),
             "secret".into(),
-            "file_tags_changed".into(),
+            "personal_tags_changed".into(),
             sender,
         ));
 

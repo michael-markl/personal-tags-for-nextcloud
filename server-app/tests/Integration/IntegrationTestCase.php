@@ -3,17 +3,17 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\Tests\Integration;
+namespace OCA\PersonalTags\Tests\Integration;
 
-use OCA\FileTags\Db\TagStore;
-use OCA\FileTags\Service\ChangeNotifier;
-use OCA\FileTags\Service\SettingsService;
-use OCA\FileTags\Service\TagNormalizer;
-use OCA\FileTags\Service\TagService;
+use OCA\PersonalTags\Db\TagStore;
+use OCA\PersonalTags\Service\ChangeNotifier;
+use OCA\PersonalTags\Service\SettingsService;
+use OCA\PersonalTags\Service\TagNormalizer;
+use OCA\PersonalTags\Service\TagService;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\IRootFolder;

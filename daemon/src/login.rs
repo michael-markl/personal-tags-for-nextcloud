@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 File tags contributors
+// SPDX-FileCopyrightText: 2026 Personal tags contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Nextcloud Login Flow v2: the user confirms in the browser and the daemon receives an app
@@ -42,7 +42,7 @@ pub struct Credentials {
 
 fn http() -> Result<reqwest::Client, LoginError> {
     Ok(reqwest::Client::builder()
-        .user_agent(concat!("file-tags-daemon/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("personal-tags-daemon/", env!("CARGO_PKG_VERSION")))
         .timeout(Duration::from_secs(30))
         .build()?)
 }

@@ -1,5 +1,5 @@
 /*!
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
@@ -20,7 +20,7 @@ const tags = [
 	{ name: 'R&D 2026', count: 1, variants: ['R&D 2026'] },
 ]
 
-describe('File tags view', () => {
+describe('Personal tags view', () => {
 	beforeEach(() => {
 		vi.mocked(fetchVisibleTags).mockResolvedValue(tags)
 	})
@@ -30,7 +30,7 @@ describe('File tags view', () => {
 		expect(folder.root).toBe(VIEW_ROOT)
 		expect(contents.map((node) => node.displayname)).toEqual(['Work', 'R&D 2026'])
 		expect(contents.every((node) => node.type === FileType.Folder)).toBe(true)
-		expect(contents[1].source).toBe('https://cloud.example/remote.php/dav/file-tags/R%26D%202026')
+		expect(contents[1].source).toBe('https://cloud.example/remote.php/dav/personal-tags/R%26D%202026')
 		expect(contents[1].fileid).toBeLessThan(0)
 		expect(contents[1].fileid).toBe(tagFolderId('R&D 2026'))
 		expect(contents[0].fileid).not.toBe(contents[1].fileid)
@@ -48,7 +48,7 @@ describe('File tags view', () => {
 		expect(fetchFilesWithTag).toHaveBeenCalledWith('Work')
 		expect(contents[0].source).toBe('https://cloud.example/remote.php/dav/files/alice/dir/my%20file.txt')
 		expect(contents[0].fileid).toBe(7)
-		expect(contents[0].attributes['file-tags']).toBe('["Work"]')
+		expect(contents[0].attributes['personal-tags']).toBe('["Work"]')
 		expect(contents[1].type).toBe(FileType.Folder)
 	})
 
@@ -59,7 +59,7 @@ describe('File tags view', () => {
 	})
 
 	it('fails for an unknown tag', async () => {
-		await expect(getContents('/Nope')).rejects.toThrow('File tag not found')
+		await expect(getContents('/Nope')).rejects.toThrow('Personal tag not found')
 	})
 
 	it('converts API timestamps from seconds', () => {

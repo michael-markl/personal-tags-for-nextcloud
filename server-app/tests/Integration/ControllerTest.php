@@ -3,17 +3,17 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\Tests\Integration;
+namespace OCA\PersonalTags\Tests\Integration;
 
-use OCA\FileTags\Controller\ChangesController;
-use OCA\FileTags\Controller\FileTagsController;
-use OCA\FileTags\Controller\SettingsController;
-use OCA\FileTags\Controller\TagsController;
-use OCA\FileTags\Service\SettingsService;
+use OCA\PersonalTags\Controller\ChangesController;
+use OCA\PersonalTags\Controller\FilesController;
+use OCA\PersonalTags\Controller\SettingsController;
+use OCA\PersonalTags\Controller\TagsController;
+use OCA\PersonalTags\Service\SettingsService;
 use OCP\AppFramework\Http;
 use OCP\IRequest;
 use OCP\IUser;
@@ -34,8 +34,8 @@ class ControllerTest extends IntegrationTestCase {
 		$this->session->method('getUser')->willReturn($user);
 	}
 
-	private function files(): FileTagsController {
-		return new FileTagsController('file_tags', $this->createMock(IRequest::class), $this->createTagService(), $this->session);
+	private function files(): FilesController {
+		return new FilesController('personal_tags', $this->createMock(IRequest::class), $this->createTagService(), $this->session);
 	}
 
 	public function testChangeAndGet(): void {
@@ -83,7 +83,7 @@ class ControllerTest extends IntegrationTestCase {
 		$file = $this->createFile($this->alice, 'a.txt');
 		$this->files()->change($file->getId(), ['x'], []);
 		$this->files()->change($file->getId(), [], ['x']);
-		$changes = new ChangesController('file_tags', $this->createMock(IRequest::class), $this->createTagService(), $this->session);
+		$changes = new ChangesController('personal_tags', $this->createMock(IRequest::class), $this->createTagService(), $this->session);
 
 		$response = $changes->index(0, 10);
 		$this->assertSame(Http::STATUS_OK, $response->getStatus());
@@ -96,7 +96,7 @@ class ControllerTest extends IntegrationTestCase {
 	public function testTagsAndTagFiles(): void {
 		$file = $this->createFile($this->alice, 'a.txt');
 		$this->files()->change($file->getId(), ['x/y'], []);
-		$tags = new TagsController('file_tags', $this->createMock(IRequest::class), $this->createTagService(), $this->session);
+		$tags = new TagsController('personal_tags', $this->createMock(IRequest::class), $this->createTagService(), $this->session);
 
 		$this->assertSame([['name' => 'x/y', 'count' => 1, 'variants' => ['x/y']]], $tags->index()->getData()['tags']);
 		$this->assertSame(1, $tags->files('x/y')->getData()['total']);
@@ -109,7 +109,7 @@ class ControllerTest extends IntegrationTestCase {
 		$settings->method('getDefault')->willReturn(false);
 		$settings->method('isCaseInsensitive')->willReturn(true);
 		$settings->expects($this->once())->method('setUserChoice')->with($this->alice, 'on');
-		$controller = new SettingsController('file_tags', $this->createMock(IRequest::class), $settings, $this->session);
+		$controller = new SettingsController('personal_tags', $this->createMock(IRequest::class), $settings, $this->session);
 
 		$this->assertSame(['choice' => 'on', 'default' => false, 'caseInsensitive' => true], $controller->get()->getData());
 		$this->assertSame(Http::STATUS_OK, $controller->set('on')->getStatus());

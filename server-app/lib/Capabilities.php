@@ -3,13 +3,13 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags;
+namespace OCA\PersonalTags;
 
-use OCA\FileTags\Service\ChangeNotifier;
+use OCA\PersonalTags\Service\ChangeNotifier;
 use OCP\Capabilities\ICapability;
 
 class Capabilities implements ICapability {
@@ -21,12 +21,12 @@ class Capabilities implements ICapability {
 	}
 
 	/**
-	 * @return array{file_tags: array{api-version: int, notify-push: bool, push-message: string}}
+	 * @return array{personal_tags: array{api-version: int, notify-push: bool, push-message: string}}
 	 */
 	#[\Override]
 	public function getCapabilities(): array {
 		return [
-			'file_tags' => [
+			'personal_tags' => [
 				'api-version' => self::API_VERSION,
 				'notify-push' => $this->notifier->isAvailable(),
 				'push-message' => ChangeNotifier::MESSAGE,

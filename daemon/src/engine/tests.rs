@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 File tags contributors
+// SPDX-FileCopyrightText: 2026 Personal tags contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
@@ -12,7 +12,7 @@ fn set(tags: &[&str]) -> TagSet {
     tags.iter().map(|tag| tag.to_string()).collect()
 }
 
-/// A stateful stand-in for the file tags app's API.
+/// A stateful stand-in for the personal tags app's API.
 #[derive(Default)]
 struct ServerState {
     tags: HashMap<u64, TagSet>,
@@ -121,12 +121,12 @@ impl Setup {
         let mock = MockServer::start().await;
         let server = FakeServer::default();
         Mock::given(method("GET"))
-            .and(path("/ocs/v2.php/apps/file_tags/api/v1/changes"))
+            .and(path("/ocs/v2.php/apps/personal_tags/api/v1/changes"))
             .respond_with(server.clone())
             .mount(&mock)
             .await;
         Mock::given(method("PATCH"))
-            .and(path_regex(r"^/ocs/v2.php/apps/file_tags/api/v1/files/\d+/tags$"))
+            .and(path_regex(r"^/ocs/v2.php/apps/personal_tags/api/v1/files/\d+/tags$"))
             .respond_with(server.clone())
             .mount(&mock)
             .await;

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 File tags contributors
+// SPDX-FileCopyrightText: 2026 Personal tags contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Read-only access to a sync folder's database (`.sync_*.db`), which maps local paths to the

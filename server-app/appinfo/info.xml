@@ -1,39 +1,39 @@
 <?xml version="1.0"?>
 <!--
- - SPDX-FileCopyrightText: 2026 File tags contributors
+ - SPDX-FileCopyrightText: 2026 Personal tags contributors
  - SPDX-License-Identifier: AGPL-3.0-or-later
  -->
 <info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
 	xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
-	<id>file_tags</id>
-	<name>File tags</name>
+	<id>personal_tags</id>
+	<name>Personal tags</name>
 	<summary>Personal file tags, synchronized with Finder tags and Linux file manager tags</summary>
 	<description><![CDATA[Tag your files with personal labels. Tags are visible only to you, also on shared files.
 
-Filter folders by tag, list all files with a tag, and edit a file's tags in the sidebar. The file-tags daemon keeps the tags of files synced by the desktop client in step with Finder tags on macOS and `user.xdg.tags` on Linux.]]></description>
+Filter folders by tag, list all files with a tag, and edit a file's tags in the sidebar. The personal-tags daemon keeps the tags of files synced by the desktop client in step with Finder tags on macOS and `user.xdg.tags` on Linux.]]></description>
 	<version>0.1.0</version>
 	<licence>agpl</licence>
-	<author>File tags contributors</author>
-	<namespace>FileTags</namespace>
+	<author>Personal tags contributors</author>
+	<namespace>PersonalTags</namespace>
 	<types>
 		<dav/>
 	</types>
 	<category>files</category>
 	<category>organization</category>
-	<bugs>https://github.com/michael-markl/file-tags/issues</bugs>
+	<bugs>https://github.com/michael-markl/personal-tags/issues</bugs>
 	<dependencies>
 		<nextcloud min-version="33" max-version="36"/>
 	</dependencies>
 	<background-jobs>
-		<job>OCA\FileTags\BackgroundJob\Cleanup</job>
+		<job>OCA\PersonalTags\BackgroundJob\Cleanup</job>
 	</background-jobs>
 	<settings>
-		<admin>OCA\FileTags\Settings\Admin</admin>
-		<personal>OCA\FileTags\Settings\Personal</personal>
+		<admin>OCA\PersonalTags\Settings\Admin</admin>
+		<personal>OCA\PersonalTags\Settings\Personal</personal>
 	</settings>
 	<sabre>
 		<plugins>
-			<plugin>OCA\FileTags\Dav\FileTagsPlugin</plugin>
+			<plugin>OCA\PersonalTags\Dav\PersonalTagsPlugin</plugin>
 		</plugins>
 	</sabre>
 </info>

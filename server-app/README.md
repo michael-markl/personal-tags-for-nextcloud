@@ -1,4 +1,4 @@
-# File tags: Nextcloud app
+# Personal tags: Nextcloud app
 
 Personal file tags for Nextcloud 33 and newer. See [../doc/design.md](../doc/design.md).
 
@@ -13,10 +13,10 @@ The build writes `js/` and `css/`, which the app loads; they are not committed.
 
 ## Install for development
 
-Link or copy this directory into the server's `apps/` or `custom_apps/` as `file_tags`, then:
+Link or copy this directory into the server's `apps/` or `custom_apps/` as `personal_tags`, then:
 
 ```bash
-php occ app:enable file_tags
+php occ app:enable personal_tags
 ```
 
 ## Tests

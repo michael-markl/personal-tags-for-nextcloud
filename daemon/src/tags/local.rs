@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 File tags contributors
+// SPDX-FileCopyrightText: 2026 Personal tags contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Reading and writing the tags of a local file in the platform's attribute.
@@ -115,7 +115,7 @@ fn is_missing_attribute(error: &io::Error) -> bool {
 
 /// Whether the file system at `directory` stores tags.
 pub fn is_supported(directory: &Path, format: Format) -> bool {
-    let probe = directory.join(".file-tags-probe");
+    let probe = directory.join(".personal-tags-probe");
     let supported = std::fs::write(&probe, b"").is_ok()
         && write(&probe, &TagSet::from(["probe".to_string()]), format).is_ok()
         && read(&probe, format).map(|tags| tags.contains("probe")).unwrap_or(false);

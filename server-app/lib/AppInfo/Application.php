@@ -3,17 +3,17 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\AppInfo;
+namespace OCA\PersonalTags\AppInfo;
 
 use OCA\Files\Event\LoadAdditionalScriptsEvent;
-use OCA\FileTags\Capabilities;
-use OCA\FileTags\Listener\CacheEntryRemovedListener;
-use OCA\FileTags\Listener\LoadAdditionalScriptsListener;
-use OCA\FileTags\Listener\UserDeletedListener;
+use OCA\PersonalTags\Capabilities;
+use OCA\PersonalTags\Listener\CacheEntryRemovedListener;
+use OCA\PersonalTags\Listener\LoadAdditionalScriptsListener;
+use OCA\PersonalTags\Listener\UserDeletedListener;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
@@ -22,7 +22,7 @@ use OCP\Files\Cache\CacheEntryRemovedEvent;
 use OCP\User\Events\UserDeletedEvent;
 
 class Application extends App implements IBootstrap {
-	public const APP_ID = 'file_tags';
+	public const APP_ID = 'personal_tags';
 
 	public function __construct() {
 		parent::__construct(self::APP_ID);

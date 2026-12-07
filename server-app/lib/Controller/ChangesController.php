@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\Controller;
+namespace OCA\PersonalTags\Controller;
 
-use OCA\FileTags\Exception\RevisionPurgedException;
-use OCA\FileTags\Service\TagService;
+use OCA\PersonalTags\Exception\RevisionPurgedException;
+use OCA\PersonalTags\Service\TagService;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\ApiRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;

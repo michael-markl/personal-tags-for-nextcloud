@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 File tags contributors
+// SPDX-FileCopyrightText: 2026 Personal tags contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! The running daemon: watches the sync folders, follows the change feed and reconciles files.
@@ -104,7 +104,7 @@ async fn prepare_account(account: &ClientAccount, secrets: &dyn SecretStore) -> 
     let password = match secrets.get(&key) {
         Ok(Some(password)) => password,
         Ok(None) => {
-            tracing::warn!(account = key, "not logged in; run `file-tags login`");
+            tracing::warn!(account = key, "not logged in; run `personal-tags login`");
             return None;
         }
         Err(error) => {
@@ -121,7 +121,7 @@ async fn prepare_account(account: &ClientAccount, secrets: &dyn SecretStore) -> 
         }
     };
     if capabilities.api_version != Some(api::API_VERSION) {
-        tracing::warn!(account = key, version = ?capabilities.api_version, "the server does not run a compatible file tags app");
+        tracing::warn!(account = key, version = ?capabilities.api_version, "the server does not run a compatible personal tags app");
         return None;
     }
     let push = capabilities.push_websocket.zip(capabilities.push_message);

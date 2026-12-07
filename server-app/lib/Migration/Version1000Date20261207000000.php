@@ -3,14 +3,14 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\Migration;
+namespace OCA\PersonalTags\Migration;
 
 use Closure;
-use OCA\FileTags\Db\TagStore;
+use OCA\PersonalTags\Db\TagStore;
 use OCP\DB\ISchemaWrapper;
 use OCP\DB\Types;
 use OCP\Migration\IOutput;
@@ -33,10 +33,10 @@ class Version1000Date20261207000000 extends SimpleMigrationStep {
 			// Case folding can lengthen a tag, so only its hash is stored.
 			$table->addColumn('tag_folded_hash', Types::STRING, ['notnull' => true, 'length' => 64]);
 			$table->setPrimaryKey(['id']);
-			$table->addUniqueIndex(['user_id', 'file_id', 'tag_hash'], 'file_tags_assign_uniq');
-			$table->addIndex(['user_id', 'tag_hash'], 'file_tags_assign_tag');
-			$table->addIndex(['user_id', 'tag_folded_hash'], 'file_tags_assign_fold');
-			$table->addIndex(['file_id'], 'file_tags_assign_file');
+			$table->addUniqueIndex(['user_id', 'file_id', 'tag_hash'], 'personal_tags_assign_uniq');
+			$table->addIndex(['user_id', 'tag_hash'], 'personal_tags_assign_tag');
+			$table->addIndex(['user_id', 'tag_folded_hash'], 'personal_tags_assign_fold');
+			$table->addIndex(['file_id'], 'personal_tags_assign_file');
 		}
 
 		if (!$schema->hasTable(TagStore::CHANGES)) {
@@ -47,9 +47,9 @@ class Version1000Date20261207000000 extends SimpleMigrationStep {
 			$table->addColumn('revision', Types::BIGINT, ['notnull' => true, 'unsigned' => true]);
 			$table->addColumn('changed_at', Types::BIGINT, ['notnull' => true, 'unsigned' => true]);
 			$table->setPrimaryKey(['id']);
-			$table->addUniqueIndex(['user_id', 'file_id'], 'file_tags_changes_uniq');
-			$table->addIndex(['user_id', 'revision'], 'file_tags_changes_rev');
-			$table->addIndex(['file_id'], 'file_tags_changes_file');
+			$table->addUniqueIndex(['user_id', 'file_id'], 'personal_tags_changes_uniq');
+			$table->addIndex(['user_id', 'revision'], 'personal_tags_changes_rev');
+			$table->addIndex(['file_id'], 'personal_tags_changes_file');
 		}
 
 		if (!$schema->hasTable(TagStore::COUNTERS)) {

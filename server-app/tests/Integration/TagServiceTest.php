@@ -3,15 +3,15 @@
 declare(strict_types=1);
 
 /**
- * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-FileCopyrightText: 2026 Personal tags contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-namespace OCA\FileTags\Tests\Integration;
+namespace OCA\PersonalTags\Tests\Integration;
 
-use OCA\FileTags\Exception\FileNotAccessibleException;
-use OCA\FileTags\Exception\InvalidTagException;
-use OCA\FileTags\Exception\RevisionPurgedException;
+use OCA\PersonalTags\Exception\FileNotAccessibleException;
+use OCA\PersonalTags\Exception\InvalidTagException;
+use OCA\PersonalTags\Exception\RevisionPurgedException;
 use OCP\Server;
 use OCP\Share\IManager as IShareManager;
 use PHPUnit\Framework\Attributes\Group;
@@ -23,21 +23,21 @@ class TagServiceTest extends IntegrationTestCase {
 		$file = $this->createFile($alice, 'a.txt');
 		$service = $this->createTagService();
 
-		$result = $service->changeFileTags($alice, $file->getId(), ['Work', 'Ärger'], []);
+		$result = $service->changePersonalTags($alice, $file->getId(), ['Work', 'Ärger'], []);
 		$this->assertSame(['Work', 'Ärger'], $result['tags']);
 		$this->assertSame(1, $result['revision']);
 
-		$result = $service->changeFileTags($alice, $file->getId(), ['urgent'], ['Work']);
+		$result = $service->changePersonalTags($alice, $file->getId(), ['urgent'], ['Work']);
 		$this->assertSame(['urgent', 'Ärger'], $result['tags']);
 		$this->assertSame(2, $result['revision']);
-		$this->assertSame(['tags' => ['urgent', 'Ärger'], 'revision' => 2], $service->getFileTags($alice, $file->getId()));
+		$this->assertSame(['tags' => ['urgent', 'Ärger'], 'revision' => 2], $service->getPersonalTags($alice, $file->getId()));
 	}
 
 	public function testTagsAreStoredCaseSensitively(): void {
 		$alice = $this->createUser('alice');
 		$file = $this->createFile($alice, 'a.txt');
 
-		$result = $this->createTagService()->changeFileTags($alice, $file->getId(), ['Work', 'work', 'WORK'], []);
+		$result = $this->createTagService()->changePersonalTags($alice, $file->getId(), ['Work', 'work', 'WORK'], []);
 
 		$this->assertSame(['WORK', 'Work', 'work'], $result['tags']);
 	}
@@ -46,10 +46,10 @@ class TagServiceTest extends IntegrationTestCase {
 		$alice = $this->createUser('alice');
 		$file = $this->createFile($alice, 'a.txt');
 		$service = $this->createTagService();
-		$service->changeFileTags($alice, $file->getId(), ['a'], []);
+		$service->changePersonalTags($alice, $file->getId(), ['a'], []);
 
 		$this->notifier->expects($this->never())->method('notify');
-		$result = $service->changeFileTags($alice, $file->getId(), ['a'], ['not-there']);
+		$result = $service->changePersonalTags($alice, $file->getId(), ['a'], ['not-there']);
 
 		$this->assertSame(['tags' => ['a'], 'revision' => 1], $result);
 		$this->assertSame(1, $this->store->getRevision($alice));
@@ -60,7 +60,7 @@ class TagServiceTest extends IntegrationTestCase {
 		$file = $this->createFile($alice, 'a.txt');
 
 		$this->notifier->expects($this->once())->method('notify')->with($alice, 1);
-		$this->createTagService()->changeFileTags($alice, $file->getId(), ['a'], []);
+		$this->createTagService()->changePersonalTags($alice, $file->getId(), ['a'], []);
 	}
 
 	public function testTagBothAddedAndRemovedIsRejected(): void {
@@ -68,14 +68,14 @@ class TagServiceTest extends IntegrationTestCase {
 		$file = $this->createFile($alice, 'a.txt');
 
 		$this->expectException(InvalidTagException::class);
-		$this->createTagService()->changeFileTags($alice, $file->getId(), ['a'], ['a']);
+		$this->createTagService()->changePersonalTags($alice, $file->getId(), ['a'], ['a']);
 	}
 
 	public function testInvalidTagIsRejectedBeforeTheAccessCheck(): void {
 		$alice = $this->createUser('alice');
 
 		$this->expectException(InvalidTagException::class);
-		$this->createTagService()->changeFileTags($alice, 999_999_999, ["a\nb"], []);
+		$this->createTagService()->changePersonalTags($alice, 999_999_999, ["a\nb"], []);
 	}
 
 	public function testOtherUsersFilesAreNotAccessible(): void {
@@ -85,12 +85,12 @@ class TagServiceTest extends IntegrationTestCase {
 		$service = $this->createTagService();
 
 		try {
-			$service->changeFileTags($alice, $file->getId(), ['mine'], []);
+			$service->changePersonalTags($alice, $file->getId(), ['mine'], []);
 			$this->fail('Tagging an inaccessible file must fail');
 		} catch (FileNotAccessibleException) {
 		}
 		try {
-			$service->getFileTags($alice, $file->getId());
+			$service->getPersonalTags($alice, $file->getId());
 			$this->fail('Reading tags of an inaccessible file must fail');
 		} catch (FileNotAccessibleException) {
 		}
@@ -102,7 +102,7 @@ class TagServiceTest extends IntegrationTestCase {
 		$alice = $this->createUser('alice');
 
 		$this->expectException(FileNotAccessibleException::class);
-		$this->createTagService()->getFileTags($alice, 999_999_999);
+		$this->createTagService()->getPersonalTags($alice, 999_999_999);
 	}
 
 	public function testTagsArePerUserOnSharedFiles(): void {
@@ -112,11 +112,11 @@ class TagServiceTest extends IntegrationTestCase {
 		$this->shareWith($file, $alice, $bob);
 		$service = $this->createTagService();
 
-		$service->changeFileTags($alice, $file->getId(), ['alice-tag'], []);
-		$service->changeFileTags($bob, $file->getId(), ['bob-tag'], []);
+		$service->changePersonalTags($alice, $file->getId(), ['alice-tag'], []);
+		$service->changePersonalTags($bob, $file->getId(), ['bob-tag'], []);
 
-		$this->assertSame(['alice-tag'], $service->getFileTags($alice, $file->getId())['tags']);
-		$this->assertSame(['bob-tag'], $service->getFileTags($bob, $file->getId())['tags']);
+		$this->assertSame(['alice-tag'], $service->getPersonalTags($alice, $file->getId())['tags']);
+		$this->assertSame(['bob-tag'], $service->getPersonalTags($bob, $file->getId())['tags']);
 		$this->assertSame([$file->getId() => ['bob-tag']], $service->getTagsForFiles($bob, [$file->getId()]));
 	}
 
@@ -127,10 +127,10 @@ class TagServiceTest extends IntegrationTestCase {
 			$files[$name] = $this->createFile($alice, $name . '.txt');
 		}
 		$service = $this->createTagService();
-		$service->changeFileTags($alice, $files['a']->getId(), ['1'], []);
-		$service->changeFileTags($alice, $files['b']->getId(), ['2'], []);
-		$service->changeFileTags($alice, $files['c']->getId(), ['3'], []);
-		$service->changeFileTags($alice, $files['a']->getId(), ['1b'], []);
+		$service->changePersonalTags($alice, $files['a']->getId(), ['1'], []);
+		$service->changePersonalTags($alice, $files['b']->getId(), ['2'], []);
+		$service->changePersonalTags($alice, $files['c']->getId(), ['3'], []);
+		$service->changePersonalTags($alice, $files['a']->getId(), ['1b'], []);
 
 		$page = $service->getChanges($alice, 0, 2);
 		$this->assertTrue($page['hasMore']);
@@ -149,9 +149,9 @@ class TagServiceTest extends IntegrationTestCase {
 		$alice = $this->createUser('alice');
 		$file = $this->createFile($alice, 'a.txt');
 		$service = $this->createTagService();
-		$service->changeFileTags($alice, $file->getId(), ['a'], []);
+		$service->changePersonalTags($alice, $file->getId(), ['a'], []);
 
-		$service->changeFileTags($alice, $file->getId(), [], ['a']);
+		$service->changePersonalTags($alice, $file->getId(), [], ['a']);
 
 		$this->assertSame([['fileId' => $file->getId(), 'revision' => 2, 'tags' => []]], $service->getChanges($alice, 1, 10)['changes']);
 	}
@@ -161,7 +161,7 @@ class TagServiceTest extends IntegrationTestCase {
 		$bob = $this->createUser('bob');
 		$file = $this->createFile($alice, 'a.txt');
 		$service = $this->createTagService();
-		$service->changeFileTags($alice, $file->getId(), ['a'], []);
+		$service->changePersonalTags($alice, $file->getId(), ['a'], []);
 
 		$this->assertSame([], $service->getChanges($bob, 0, 10)['changes']);
 	}
@@ -171,9 +171,9 @@ class TagServiceTest extends IntegrationTestCase {
 		$kept = $this->createFile($alice, 'kept.txt');
 		$untagged = $this->createFile($alice, 'untagged.txt');
 		$service = $this->createTagService();
-		$service->changeFileTags($alice, $untagged->getId(), ['x'], []);
-		$service->changeFileTags($alice, $untagged->getId(), [], ['x']);
-		$service->changeFileTags($alice, $kept->getId(), ['k'], []);
+		$service->changePersonalTags($alice, $untagged->getId(), ['x'], []);
+		$service->changePersonalTags($alice, $untagged->getId(), [], ['x']);
+		$service->changePersonalTags($alice, $kept->getId(), ['k'], []);
 
 		$this->now += 100;
 		$this->store->purgeTombstones($this->now);
@@ -194,8 +194,8 @@ class TagServiceTest extends IntegrationTestCase {
 		$share = $this->shareWith($file, $alice, $bob);
 		$own = $this->createFile($bob, 'own.txt');
 		$service = $this->createTagService();
-		$service->changeFileTags($bob, $file->getId(), ['from-share', 'both'], []);
-		$service->changeFileTags($bob, $own->getId(), ['both'], []);
+		$service->changePersonalTags($bob, $file->getId(), ['from-share', 'both'], []);
+		$service->changePersonalTags($bob, $own->getId(), ['both'], []);
 
 		Server::get(IShareManager::class)->deleteShare($share);
 		\OC_Util::tearDownFS();
@@ -210,8 +210,8 @@ class TagServiceTest extends IntegrationTestCase {
 		$a = $this->createFile($alice, 'a.txt');
 		$b = $this->createFile($alice, 'b.txt');
 		$service = $this->createTagService();
-		$service->changeFileTags($alice, $a->getId(), ['Work', '10'], []);
-		$service->changeFileTags($alice, $b->getId(), ['work', '9'], []);
+		$service->changePersonalTags($alice, $a->getId(), ['Work', '10'], []);
+		$service->changePersonalTags($alice, $b->getId(), ['work', '9'], []);
 		$this->settings->method('isCaseInsensitive')->willReturn(false);
 
 		$this->assertSame([
@@ -228,9 +228,9 @@ class TagServiceTest extends IntegrationTestCase {
 		$b = $this->createFile($alice, 'b.txt');
 		$c = $this->createFile($alice, 'c.txt');
 		$service = $this->createTagService();
-		$service->changeFileTags($alice, $a->getId(), ['work', 'Work'], []);
-		$service->changeFileTags($alice, $b->getId(), ['work'], []);
-		$service->changeFileTags($alice, $c->getId(), ['WORK', 'Straße'], []);
+		$service->changePersonalTags($alice, $a->getId(), ['work', 'Work'], []);
+		$service->changePersonalTags($alice, $b->getId(), ['work'], []);
+		$service->changePersonalTags($alice, $c->getId(), ['WORK', 'Straße'], []);
 		$this->settings->method('isCaseInsensitive')->willReturn(true);
 
 		$this->assertSame([
@@ -245,8 +245,8 @@ class TagServiceTest extends IntegrationTestCase {
 		$this->rootFolder->getUserFolder($alice)->newFolder('dir');
 		$b = $this->createFile($alice, 'dir/b.txt');
 		$service = $this->createTagService();
-		$service->changeFileTags($alice, $a->getId(), ['Work'], []);
-		$service->changeFileTags($alice, $b->getId(), ['work'], []);
+		$service->changePersonalTags($alice, $a->getId(), ['Work'], []);
+		$service->changePersonalTags($alice, $b->getId(), ['work'], []);
 
 		$exact = $this->createTagService();
 		$this->settings->method('isCaseInsensitive')->willReturnOnConsecutiveCalls(false, true, true);
@@ -268,7 +268,7 @@ class TagServiceTest extends IntegrationTestCase {
 	public function testDeletedUserDataIsRemoved(): void {
 		$alice = $this->createUser('alice');
 		$file = $this->createFile($alice, 'a.txt');
-		$this->createTagService()->changeFileTags($alice, $file->getId(), ['a'], []);
+		$this->createTagService()->changePersonalTags($alice, $file->getId(), ['a'], []);
 
 		Server::get(\OCP\IUserManager::class)->get($alice)->delete();
 
@@ -282,7 +282,7 @@ class TagServiceTest extends IntegrationTestCase {
 		self::loginAsUser($alice);
 		$file = $this->createFile($alice, 'a.txt');
 		$fileId = $file->getId();
-		$this->createTagService()->changeFileTags($alice, $fileId, ['a'], []);
+		$this->createTagService()->changePersonalTags($alice, $fileId, ['a'], []);
 
 		$this->assertTrue(Server::get(\OCP\App\IAppManager::class)->isEnabledForUser('files_trashbin'), 'The test needs the trash bin');
 		$file->delete();

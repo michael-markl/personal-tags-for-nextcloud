@@ -1,17 +1,17 @@
 <!--
-  - SPDX-FileCopyrightText: 2026 File tags contributors
+  - SPDX-FileCopyrightText: 2026 Personal tags contributors
   - SPDX-License-Identifier: AGPL-3.0-or-later
 -->
 <template>
 	<NcSettingsSection
-		:name="t('file_tags', 'File tags')"
-		:description="t('file_tags', 'Tags are always stored with their exact case. This only changes how the web interface searches and groups them.')">
+		:name="t('personal_tags', 'Personal tags')"
+		:description="t('personal_tags', 'Tags are always stored with their exact case. This only changes how the web interface searches and groups them.')">
 		<NcCheckboxRadioSwitch
 			v-for="option of options"
 			:key="option.value"
 			v-model="choice"
 			type="radio"
-			name="file_tags_case"
+			name="personal_tags_case"
 			:value="option.value"
 			:disabled="saving"
 			@update:model-value="save">
