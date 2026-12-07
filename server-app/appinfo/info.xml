@@ -22,7 +22,7 @@ Filter folders by tag, list all files with a tag, and edit a file's tags in the 
 	<category>organization</category>
 	<bugs>https://github.com/michael-markl/file-tags/issues</bugs>
 	<dependencies>
-		<nextcloud min-version="32" max-version="36"/>
+		<nextcloud min-version="33" max-version="36"/>
 	</dependencies>
 	<background-jobs>
 		<job>OCA\FileTags\BackgroundJob\Cleanup</job>

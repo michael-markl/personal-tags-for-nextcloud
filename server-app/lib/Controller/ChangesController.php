@@ -36,7 +36,7 @@ class ChangesController extends OCSController {
 	 * whose tags ever changed, which is a full sync.
 	 *
 	 * @param int $since the last revision the client has
-	 * @param int $limit at most 1000
+	 * @param int $limit 1 to 500
 	 *
 	 * 200: changes returned
 	 * 410: records after $since were purged; sync again from revision 0

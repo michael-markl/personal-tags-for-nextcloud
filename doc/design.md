@@ -175,7 +175,7 @@ Every endpoint first checks that the user can access the file
 `404` otherwise, so the API never confirms that an inaccessible file exists.
 
 The app also adds a read-only WebDAV property,
-`{https://github.com/michael-markl/file-tags/ns}tags`, holding the user's tags
+`{https://github.com/michael-markl/file-tags/ns}file-tags`, holding the user's tags
 of a file as a JSON array, through a Sabre plugin registered in
 `appinfo/info.xml` (which requires the app type `dav`), with preloading for
 folder listings. The
@@ -227,8 +227,10 @@ grouped; both stay stored.
 
 ### Files web interface
 
-Through the public frontend APIs of `@nextcloud/files`, as the system tags
-app does for collaborative tags:
+The app supports Nextcloud 33 and newer: Nextcloud 33 moved the Files app to
+`@nextcloud/files` 4 and Vue 3, whose filter and sidebar APIs differ from
+Nextcloud 32's. The integration uses the public frontend APIs of
+`@nextcloud/files`, as the system tags app does for collaborative tags:
 
 | Feature | API |
 |---|---|
@@ -236,6 +238,20 @@ app does for collaborative tags:
 | filter a listing by tag | `registerFileListFilter()` |
 | "File tags" view with all files of a tag | `Navigation.register(new View(...))` |
 | show and edit the tags of a file | `registerSidebarTab()` |
+
+Details:
+
+- The **filter** offers the visible tags. With case-insensitive display it
+  matches a file if the file has any of the entry's variants, as returned by the
+  server, so the browser never needs its own case folding.
+- The **view** shows one virtual folder per visible tag. The Files app requires
+  an ID for folders below a view's root; tag folders get a negative number
+  derived from the tag name, which never clashes with file IDs.
+- The **sidebar tab** adds and removes tags with `PATCH`. With case-insensitive
+  display, adding a tag that differs only in case from one the file has does
+  nothing. It is not shown on public share pages, since tags are personal.
+- Page sizes are at most 500: Nextcloud's dispatcher rejects a controller
+  parameter named `limit` above 500 with an empty `400`.
 
 ## Daemon
 
@@ -491,6 +507,7 @@ runtime), `rust-ini` or similar (desktop client config).
 1. Server app: storage, change feed and API, with tests (including exact tag
    comparison on all supported databases). *Done.*
 2. Server app: Files web interface (property, filter, view, sidebar tab).
+   *Done.*
 3. Daemon: tag encodings and reconciliation, ported with tests.
 4. Daemon: config and sync database reader, login, state, file identities,
    local watching, integration socket listener, change feed; Linux first.

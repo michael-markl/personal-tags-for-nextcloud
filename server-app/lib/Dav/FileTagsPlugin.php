@@ -20,13 +20,13 @@ use Sabre\DAV\Server;
 use Sabre\DAV\ServerPlugin;
 
 /**
- * Adds the read-only property `ft:tags`, the current user's tags of a file as a JSON array.
+ * Adds the read-only property `ft:file-tags`, the current user's tags of a file as a JSON array.
  *
  * Folder listings load the tags of all children with one query.
  */
 class FileTagsPlugin extends ServerPlugin {
 	public const NS = 'https://github.com/michael-markl/file-tags/ns';
-	public const TAGS_PROPERTY = '{' . self::NS . '}tags';
+	public const TAGS_PROPERTY = '{' . self::NS . '}file-tags';
 
 	/** @var array<int, list<string>> */
 	private array $cache = [];

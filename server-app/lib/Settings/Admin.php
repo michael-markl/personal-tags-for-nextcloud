@@ -27,6 +27,7 @@ class Admin implements ISettings {
 	public function getForm(): TemplateResponse {
 		$this->initialState->provideInitialState('default', $this->settings->getDefault());
 		Util::addScript(Application::APP_ID, Application::APP_ID . '-admin');
+		Util::addStyle(Application::APP_ID, Application::APP_ID . '-admin');
 		return new TemplateResponse(Application::APP_ID, 'admin');
 	}
 

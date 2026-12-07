@@ -41,5 +41,6 @@ class LoadAdditionalScriptsListener implements IEventListener {
 			$this->initialState->provideInitialState('case-insensitive', $this->settings->isCaseInsensitive($userId));
 		}
 		Util::addInitScript(Application::APP_ID, Application::APP_ID . '-init');
+		Util::addStyle(Application::APP_ID, Application::APP_ID . '-init');
 	}
 }

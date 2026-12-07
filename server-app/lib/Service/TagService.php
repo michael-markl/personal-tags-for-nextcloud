@@ -23,7 +23,8 @@ use OCP\Files\Node;
  */
 class TagService {
 	public const MAX_FILES_PER_REQUEST = 1000;
-	public const MAX_CHANGES_PER_REQUEST = 1000;
+	/** Nextcloud's dispatcher rejects a `limit` parameter above 500. */
+	public const MAX_PAGE_SIZE = 500;
 
 	/** @var array<string, array<int, ?Node>> nodes resolved during the current call */
 	private array $nodeCache = [];
@@ -105,7 +106,7 @@ class TagService {
 	 * @throws RevisionPurgedException if records after $since may be missing
 	 */
 	public function getChanges(string $userId, int $since, int $limit): array {
-		$limit = max(1, min($limit, self::MAX_CHANGES_PER_REQUEST));
+		$limit = max(1, min($limit, self::MAX_PAGE_SIZE));
 		if ($since > 0 && $since < $this->store->getPurgedRevision($userId)) {
 			throw new RevisionPurgedException();
 		}
@@ -170,7 +171,7 @@ class TagService {
 	public function getFilesWithTag(string $userId, string $tag, int $limit, int $offset): array {
 		$this->nodeCache = [];
 		$tag = $this->normalizer->normalize($tag);
-		$limit = max(1, min($limit, self::MAX_FILES_PER_REQUEST));
+		$limit = max(1, min($limit, self::MAX_PAGE_SIZE));
 		$offset = max(0, $offset);
 		$caseInsensitive = $this->settings->isCaseInsensitive($userId);
 

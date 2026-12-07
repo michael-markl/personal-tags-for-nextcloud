@@ -46,7 +46,7 @@ class TagsController extends OCSController {
 	 * The tag is a query parameter because tag names may contain slashes.
 	 *
 	 * @param string $tag the tag
-	 * @param int $limit at most 1000
+	 * @param int $limit 1 to 500
 	 * @param int $offset number of files to skip
 	 *
 	 * 200: files returned

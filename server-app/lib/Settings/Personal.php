@@ -31,6 +31,7 @@ class Personal implements ISettings {
 		$this->initialState->provideInitialState('choice', $this->settings->getUserChoice($userId));
 		$this->initialState->provideInitialState('default', $this->settings->getDefault());
 		Util::addScript(Application::APP_ID, Application::APP_ID . '-personal');
+		Util::addStyle(Application::APP_ID, Application::APP_ID . '-personal');
 		return new TemplateResponse(Application::APP_ID, 'personal');
 	}
 
