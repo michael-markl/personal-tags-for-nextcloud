@@ -508,7 +508,7 @@ runtime), `rust-ini` or similar (desktop client config).
    comparison on all supported databases). *Done.*
 2. Server app: Files web interface (property, filter, view, sidebar tab).
    *Done.*
-3. Daemon: tag encodings and reconciliation, ported with tests.
+3. Daemon: tag encodings and reconciliation, ported with tests. *Done.*
 4. Daemon: config and sync database reader, login, state, file identities,
    local watching, integration socket listener, change feed; Linux first.
 5. Daemon on macOS; packaging (systemd unit, launchd agent, signed binary).

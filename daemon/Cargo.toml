@@ -1,0 +1,18 @@
+[package]
+name = "file_tags_daemon"
+version = "0.1.0"
+edition = "2024"
+description = "Synchronizes Finder and Linux file manager tags of Nextcloud-synced files with the file tags app"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/michael-markl/file-tags"
+rust-version = "1.85"
+
+[dependencies]
+libc = "0.2"
+plist = "1.10"
+thiserror = "2"
+unicode-normalization = "0.1"
+xattr = "1.7"
+
+[dev-dependencies]
+tempfile = "3"
