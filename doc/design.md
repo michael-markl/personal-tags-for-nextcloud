@@ -331,13 +331,16 @@ runtime), `rust-ini` or similar (desktop client config).
    change feed; Linux first.
 5. Daemon on macOS; packaging (systemd unit, launchd agent, signed binary).
 
+## License
+
+The whole repository is licensed under AGPL-3.0-or-later
+([`LICENSES/AGPL-3.0-or-later.txt`](../LICENSES/AGPL-3.0-or-later.txt)).
+Code ported from the desktop client is GPL-2.0-or-later there, which allows
+relicensing under a later GPL version. Source files carry SPDX headers.
+
 ## Open questions
 
 - Should case-insensitive search and display also be a per-user setting, in
   addition to the admin setting?
-- License: Nextcloud apps are usually AGPL-3.0-or-later. Code ported from the
-  desktop client is GPL-2.0-or-later, which allows relicensing under a later
-  GPL version. AGPL-3.0-or-later for the whole repository is the likely
-  choice.
 - Polling interval for the change feed, and whether a push notification
   (notify_push) for tag changes is worth adding later.
