@@ -1,0 +1,88 @@
+# SPDX-FileCopyrightText: 2026 File tags contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Copy to .github/workflows/ci.yml to enable. It lives here because the tool that created the
+# repository could not push workflow files.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  daemon:
+    name: Daemon (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: daemon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+      - run: cargo build --release
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server-app/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+
+  server-app:
+    name: Server app (Nextcloud ${{ matrix.server }})
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [stable33, master]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: file-tags
+      - uses: actions/checkout@v4
+        with:
+          repository: nextcloud/server
+          ref: ${{ matrix.server }}
+          submodules: true
+          path: server
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: ctype, curl, dom, fileinfo, gd, intl, json, mbstring, openssl, pdo_sqlite, posix, sqlite3, xml, zip
+          coverage: none
+      - name: Install Nextcloud with the app
+        working-directory: server
+        run: |
+          ln -s "$GITHUB_WORKSPACE/file-tags/server-app" apps/file_tags
+          php occ maintenance:install --database=sqlite --admin-user=admin --admin-pass=admin
+          php occ app:enable file_tags
+          composer install --working-dir=vendor-bin/phpunit --no-interaction
+      - name: PHPUnit
+        working-directory: file-tags/server-app
+        env:
+          NEXTCLOUD_ROOT: ${{ github.workspace }}/server
+        run: "$NEXTCLOUD_ROOT/vendor-bin/phpunit/vendor/bin/phpunit -c phpunit.xml"

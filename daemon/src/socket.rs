@@ -15,12 +15,34 @@ use tokio::sync::mpsc;
 
 /// Where the desktop client listens on this platform, if known.
 pub fn default_path() -> Option<PathBuf> {
-    if cfg!(target_os = "linux") {
-        std::env::var_os("XDG_RUNTIME_DIR").map(|dir| PathBuf::from(dir).join("Nextcloud/socket"))
+    if cfg!(target_os = "macos") {
+        let containers = directories::BaseDirs::new()?
+            .home_dir()
+            .join("Library/Group Containers");
+        find_mac_socket(&containers)
     } else {
-        // On macOS the socket is in the client's app group container; its path is configured.
-        None
+        std::env::var_os("XDG_RUNTIME_DIR").map(|dir| PathBuf::from(dir).join("Nextcloud/socket"))
     }
+}
+
+/// The client's socket on macOS: `s` in its app group container `<team ID>.com.nextcloud.desktopclient`.
+///
+/// The team ID depends on who signed the client, so the container is searched for. Returns `None`
+/// unless exactly one candidate exists.
+fn find_mac_socket(containers: &Path) -> Option<PathBuf> {
+    let mut candidates = std::fs::read_dir(containers)
+        .ok()?
+        .filter_map(Result::ok)
+        .filter(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .ends_with(".com.nextcloud.desktopclient")
+        })
+        .map(|entry| entry.path().join("s"))
+        .filter(|socket| socket.exists());
+    let first = candidates.next()?;
+    candidates.next().is_none().then_some(first)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -123,6 +145,30 @@ async fn connect_and_read(path: &Path, sender: &mpsc::Sender<ClientMessage>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_the_mac_socket_in_the_app_group_container() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(find_mac_socket(dir.path()), None);
+        let container = dir.path().join("ABCDE12345.com.nextcloud.desktopclient");
+        std::fs::create_dir(&container).unwrap();
+        std::fs::create_dir(dir.path().join("other.app.group")).unwrap();
+        assert_eq!(
+            find_mac_socket(dir.path()),
+            None,
+            "the container exists but the client is not running"
+        );
+        std::fs::write(container.join("s"), b"").unwrap();
+        assert_eq!(find_mac_socket(dir.path()), Some(container.join("s")));
+        let second = dir.path().join("FGHIJ67890.com.nextcloud.desktopclient");
+        std::fs::create_dir(&second).unwrap();
+        std::fs::write(second.join("s"), b"").unwrap();
+        assert_eq!(
+            find_mac_socket(dir.path()),
+            None,
+            "ambiguous containers are not guessed"
+        );
+    }
 
     #[test]
     fn parses_status_lines() {

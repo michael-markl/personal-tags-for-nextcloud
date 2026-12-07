@@ -288,7 +288,12 @@ class TagServiceTest extends IntegrationTestCase {
 		$file->delete();
 		$this->assertSame(['a'], $this->store->getTags($alice, $fileId), 'Tags of trashed files are kept');
 
-		\OCA\Files_Trashbin\Trashbin::deleteAll(Server::get(\OCP\IUserManager::class)->get($alice));
+		// Nextcloud 33 empties the logged-in user's trash bin; later versions take the user.
+		if ((new \ReflectionMethod(\OCA\Files_Trashbin\Trashbin::class, 'deleteAll'))->getNumberOfParameters() === 0) {
+			\OCA\Files_Trashbin\Trashbin::deleteAll();
+		} else {
+			\OCA\Files_Trashbin\Trashbin::deleteAll(Server::get(\OCP\IUserManager::class)->get($alice));
+		}
 
 		$this->assertSame([], $this->store->getTags($alice, $fileId));
 	}

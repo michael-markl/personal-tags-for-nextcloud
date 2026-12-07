@@ -379,9 +379,13 @@ user removing tags.
 
 **Signal: the file manager integration socket.** The client runs a local
 socket for its file manager integrations (Dolphin, Nautilus, Caja, Finder):
-`$XDG_RUNTIME_DIR/Nextcloud/socket` on Linux, a socket in the client's app
-group container on macOS (path to be confirmed), a named pipe on Windows. It
-broadcasts to every connected listener:
+`$XDG_RUNTIME_DIR/Nextcloud/socket` on Linux; on macOS the file `s` in the
+client's app group container, `~/Library/Group Containers/<team
+ID>.com.nextcloud.desktopclient/` (from `socketApiSocketUrl()` in the client),
+which the daemon finds by searching for that suffix because the team ID depends
+on who signed the client; a named pipe on Windows. `--socket` overrides the
+path, for example for branded clients. It broadcasts to every connected
+listener:
 
 - `STATUS:SYNC:<folder root>` when a sync run of a folder starts, and
   `STATUS:OK:…`, `STATUS:ERROR:…` and similar when it ends;
@@ -480,8 +484,32 @@ Rules that keep data safe:
 
 ### Running
 
-A systemd user service on Linux and a launchd agent on macOS. Logging goes to
-the system log (journald, unified logging) with a debug switch.
+`daemon/packaging/install.sh` copies the binary to `~/.local/bin` and installs
+a systemd user service (`file-tags.service`, started with the graphical session,
+where the Secret Service runs) on Linux, or a launchd agent
+(`com.github.michael-markl.file-tags`) on macOS. Both restart the daemon after
+a failure, at most every 30 seconds, so it also starts working once the user
+logs in with `file-tags login`. Logs go to journald on Linux and to
+`~/Library/Logs/file-tags.log` on macOS; `FILE_TAGS_LOG` sets the level.
+
+### macOS specifics
+
+- Finder tags are written with the existing entries merged, so colors stay.
+  Tag names are compared in NFC, also if an entry is stored decomposed.
+- File changes come from FSEvents through the `notify` crate, which reports
+  extended attribute changes as metadata changes.
+- Network and FUSE file systems (`nfs`, `smbfs`, `afpfs`, `webdav`, macFUSE)
+  switch the daemon to strict mode.
+- Not yet verified on a Mac: whether macOS asks the user before an unsandboxed
+  process reads the client's app group container (recent macOS versions protect
+  other apps' data), and a signed, notarized build. Without the socket the
+  daemon still works safely; it just does not hold back files during sync runs.
+
+### Continuous integration
+
+`ci/github-actions.yml` (to be copied to `.github/workflows/ci.yml`) runs the daemon's format check, Clippy and tests on
+Linux and macOS, the frontend tests, type check and build, and the PHP tests
+against Nextcloud 33 and the current server `master`.
 
 ### Libraries
 
@@ -521,6 +549,8 @@ runtime), `rust-ini` or similar (desktop client config).
    local watching, integration socket listener, change feed; Linux first.
    *Done.*
 5. Daemon on macOS; packaging (systemd unit, launchd agent, signed binary).
+   *Done, except signing and notarization, which need an Apple developer
+   account.*
 
 ## License
 

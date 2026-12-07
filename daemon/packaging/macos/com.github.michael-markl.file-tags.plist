@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+ - SPDX-FileCopyrightText: 2026 File tags contributors
+ - SPDX-License-Identifier: AGPL-3.0-or-later
+ -
+ - launchd agent. install.sh replaces @BINARY@ and @LOG@.
+ -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.github.michael-markl.file-tags</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>@BINARY@</string>
+		<string>run</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>StandardErrorPath</key>
+	<string>@LOG@</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>FILE_TAGS_LOG</key>
+		<string>info</string>
+	</dict>
+</dict>
+</plist>
