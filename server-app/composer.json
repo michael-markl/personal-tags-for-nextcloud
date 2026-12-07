@@ -1,0 +1,19 @@
+{
+	"name": "michael-markl/file-tags-server-app",
+	"description": "Nextcloud app for personal file tags",
+	"license": "AGPL-3.0-or-later",
+	"type": "project",
+	"require": {
+		"php": "^8.1"
+	},
+	"autoload": {
+		"psr-4": {
+			"OCA\\FileTags\\": "lib/"
+		}
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"OCA\\FileTags\\Tests\\": "tests/"
+		}
+	}
+}

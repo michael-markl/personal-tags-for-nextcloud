@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+namespace OCA\FileTags\Service;
+
+use Normalizer;
+use OCA\FileTags\Exception\InvalidTagException;
+
+/**
+ * Validates tag names and derives the keys used for exact and case-insensitive matching.
+ */
+class TagNormalizer {
+	public const MAX_BYTES = 255;
+
+	/**
+	 * @return string the tag in Unicode NFC
+	 * @throws InvalidTagException if the tag is empty, too long, not UTF-8 or contains a line break or NUL
+	 */
+	public function normalize(mixed $tag): string {
+		if (!is_string($tag) || $tag === '') {
+			throw new InvalidTagException('A tag must be a non-empty string');
+		}
+		if (!mb_check_encoding($tag, 'UTF-8')) {
+			throw new InvalidTagException('A tag must be valid UTF-8');
+		}
+		$normalized = Normalizer::normalize($tag, Normalizer::FORM_C);
+		if ($normalized === false) {
+			throw new InvalidTagException('A tag must be valid Unicode');
+		}
+		if (strlen($normalized) > self::MAX_BYTES) {
+			throw new InvalidTagException('A tag must not be longer than ' . self::MAX_BYTES . ' bytes');
+		}
+		if (strpbrk($normalized, "\n\r\0") !== false) {
+			throw new InvalidTagException('A tag must not contain line breaks or NUL');
+		}
+		return $normalized;
+	}
+
+	/**
+	 * @param list<mixed> $tags
+	 * @return list<string> normalized, without duplicates, sorted by byte value
+	 */
+	public function normalizeAll(array $tags): array {
+		$result = array_values(array_unique(array_map($this->normalize(...), $tags)));
+		sort($result, SORT_STRING);
+		return $result;
+	}
+
+	public function hash(string $normalizedTag): string {
+		return hash('sha256', $normalizedTag);
+	}
+
+	public function foldedHash(string $normalizedTag): string {
+		return hash('sha256', $this->fold($normalizedTag));
+	}
+
+	public function fold(string $normalizedTag): string {
+		return Normalizer::normalize(mb_convert_case($normalizedTag, MB_CASE_FOLD, 'UTF-8'), Normalizer::FORM_C) ?: $normalizedTag;
+	}
+}

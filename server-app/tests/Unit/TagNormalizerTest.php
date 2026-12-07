@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * SPDX-FileCopyrightText: 2026 File tags contributors
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ */
+
+namespace OCA\FileTags\Tests\Unit;
+
+use OCA\FileTags\Exception\InvalidTagException;
+use OCA\FileTags\Service\TagNormalizer;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+
+class TagNormalizerTest extends TestCase {
+	private TagNormalizer $normalizer;
+
+	protected function setUp(): void {
+		$this->normalizer = new TagNormalizer();
+	}
+
+	public function testNormalizesToNfc(): void {
+		$decomposed = "e\u{0301}cole";
+		$this->assertSame("\u{00e9}cole", $this->normalizer->normalize($decomposed));
+	}
+
+	public function testKeepsCaseAndInnerCharacters(): void {
+		$this->assertSame('R&D/2026, Q1', $this->normalizer->normalize('R&D/2026, Q1'));
+		$this->assertSame(' padded ', $this->normalizer->normalize(' padded '));
+	}
+
+	public function testAcceptsExactlyMaxBytes(): void {
+		$tag = str_repeat('a', TagNormalizer::MAX_BYTES);
+		$this->assertSame($tag, $this->normalizer->normalize($tag));
+	}
+
+	/** @return array<string, array{mixed}> */
+	public static function invalidTags(): array {
+		return [
+			'empty' => [''],
+			'not a string' => [42],
+			'null' => [null],
+			'too long' => [str_repeat('a', TagNormalizer::MAX_BYTES + 1)],
+			'too long in multibyte characters' => [str_repeat("\u{00fc}", 128)],
+			'line feed' => ["a\nb"],
+			'carriage return' => ["a\rb"],
+			'NUL' => ["a\0b"],
+			'invalid UTF-8' => ["\xff\xfe"],
+		];
+	}
+
+	#[DataProvider('invalidTags')]
+	public function testRejectsInvalidTags(mixed $tag): void {
+		$this->expectException(InvalidTagException::class);
+		$this->normalizer->normalize($tag);
+	}
+
+	public function testNormalizeAllRemovesDuplicatesAndSorts(): void {
+		$this->assertSame(['B', 'a', "\u{00e9}"], $this->normalizer->normalizeAll(['a', 'B', "e\u{0301}", "\u{00e9}", 'a']));
+	}
+
+	public function testExactHashDistinguishesCase(): void {
+		$this->assertNotSame($this->normalizer->hash('Work'), $this->normalizer->hash('work'));
+		$this->assertSame($this->normalizer->foldedHash('Work'), $this->normalizer->foldedHash('wORK'));
+	}
+
+	public function testFoldingUsesFullUnicodeCaseFolding(): void {
+		$this->assertSame($this->normalizer->foldedHash('Straße'), $this->normalizer->foldedHash('STRASSE'));
+		$this->assertSame($this->normalizer->foldedHash('ΣΊΣΥΦΟΣ'), $this->normalizer->foldedHash('σίσυφος'));
+	}
+}

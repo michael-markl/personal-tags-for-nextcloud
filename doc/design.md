@@ -79,16 +79,23 @@ in a file's attribute are synchronized as they are.
 
 | Table | Columns | Purpose |
 |---|---|---|
-| `file_tags_assignments` | `user_id`, `file_id`, `tag`, `tag_folded` | the tags; unique over (`user_id`, `file_id`, `tag`); indexes on (`user_id`, `file_id`), (`user_id`, `tag`) and (`user_id`, `tag_folded`) |
+| `file_tags_assignments` | `user_id`, `file_id`, `tag`, `tag_hash`, `tag_folded_hash` | the tags; unique over (`user_id`, `file_id`, `tag_hash`); indexes on (`user_id`, `tag_hash`), (`user_id`, `tag_folded_hash`) and (`file_id`) |
 | `file_tags_changes` | `user_id`, `file_id`, `revision` | the latest revision at which the tags of a file changed for a user; unique over (`user_id`, `file_id`); index on (`user_id`, `revision`) for the change feed |
-| `file_tags_counters` | `user_id`, `revision` | the latest revision handed out for a user |
+| `file_tags_counters` | `user_id`, `revision`, `purged_revision` | the latest revision handed out for a user, and up to which revision change records may have been purged |
 
-`tag_folded` holds the Unicode case folding of the tag
-(`mb_convert_case($tag, MB_CASE_FOLD)`) for case-insensitive search. All
-comparisons of `tag` must be exact on every database Nextcloud supports. In
-particular, MySQL and MariaDB collations are often case-insensitive, which
-would make `Work` and `work` collide in the unique index. Tests must cover
-this on each database.
+Tags are compared through hashes, never through the `tag` column:
+
+- `tag_hash` is the SHA-256 of the tag. The unique index and exact lookups use
+  it, so comparisons are exact whatever the column's collation. Nextcloud
+  creates its MySQL and MariaDB tables with `utf8mb4_bin`, but a server's
+  default collation is often case-insensitive, which would otherwise make
+  `Work` and `work` collide.
+- `tag_folded_hash` is the SHA-256 of the tag's full Unicode case folding
+  (`mb_convert_case($tag, MB_CASE_FOLD)`, then NFC), used for case-insensitive
+  search. Only the hash is stored because folding can make a tag longer
+  (`ß` becomes `ss`).
+
+The test suite runs against SQLite, PostgreSQL and MariaDB.
 
 Every change of a user's tags on a file, in one transaction:
 
@@ -106,6 +113,14 @@ last tag was removed keeps its row, so clients learn about the removal.
 changed after `since`, ordered by revision, each with its full current tag
 list, and the revision to continue from. `since=0` returns all tagged files,
 which is how a client does its first full sync.
+
+The revision to continue from is the last returned one, never the user's
+counter: a change committed between reading the records and reading the
+counter would otherwise be skipped. Revisions are handed out under a row lock
+on the user's counter, so they are committed in order.
+
+The feed covers the user's own tag data, also for files the user can no
+longer access; it never contains other users' data.
 
 ### Push notifications
 
@@ -142,11 +157,13 @@ user:
 | Method and path | Purpose |
 |---|---|
 | `GET /tags` | the visible tags, each with its number of files |
-| `GET /tags/{tag}/files?limit=&offset=` | the files with a tag, for the view |
+| `GET /tag-files?tag=&limit=&offset=` | the files with a tag, for the view; the tag is a query parameter because tag names may contain slashes |
 | `GET /files/{fileId}/tags` | the tags of a file and its revision |
 | `PATCH /files/{fileId}/tags` | body `{"add": [...], "remove": [...]}`; returns the new tags and revision |
 | `POST /files/tags` | body `{"fileIds": [...]}`; the tags of several files at once |
-| `GET /changes?since=&limit=` | the change feed |
+| `GET /changes?since=&limit=` | the change feed; `410` if records after `since` were purged |
+| `GET /settings`, `PUT /settings` | the user's case setting: `{"choice": "default" \| "on" \| "off"}` |
+| `PUT /settings/default` | the admin default: `{"caseInsensitive": bool}`; admins only |
 
 `PATCH` applies additions and removals atomically on the server. A client
 therefore never has to send a full tag list based on a possibly outdated read,
@@ -157,9 +174,11 @@ Every endpoint first checks that the user can access the file
 (`IRootFolder::getUserFolder($user)->getFirstNodeById($fileId)`) and answers
 `404` otherwise, so the API never confirms that an inaccessible file exists.
 
-The app also adds a WebDAV property in its own namespace (working name
-`{https://github.com/michael-markl/file-tags/ns}tags`) through a Sabre plugin
-registered in `appinfo/info.xml`, with preloading for folder listings. The
+The app also adds a read-only WebDAV property,
+`{https://github.com/michael-markl/file-tags/ns}tags`, holding the user's tags
+of a file as a JSON array, through a Sabre plugin registered in
+`appinfo/info.xml` (which requires the app type `dav`), with preloading for
+folder listings. The
 Files web interface reads tags through it. The app advertises its API version
 as a capability, which the daemon checks.
 
@@ -168,9 +187,13 @@ as a capability, which the daemon checks.
 A tag is visible if at least one file the user can access has it. A user can
 lose access to a tagged file, for example when a share is removed, so the
 plain list of distinct tags is not enough. `GET /tags` checks for each tag the
-user's files with that tag until it finds an accessible one. A background job
-removes assignments of files that no longer exist or that the user can no
-longer access, which keeps that check short.
+user's files with that tag until it finds an accessible one.
+
+A daily background job removes assignments of files that no longer exist in
+the file cache, and change records of files without tags that are older than
+30 days. Tags of files a user merely cannot access at the moment are kept,
+because access can come back (a share is restored, an external storage is
+reachable again).
 
 ### Case-insensitive search and display
 
@@ -466,7 +489,7 @@ runtime), `rust-ini` or similar (desktop client config).
 ## Milestones
 
 1. Server app: storage, change feed and API, with tests (including exact tag
-   comparison on all supported databases).
+   comparison on all supported databases). *Done.*
 2. Server app: Files web interface (property, filter, view, sidebar tab).
 3. Daemon: tag encodings and reconciliation, ported with tests.
 4. Daemon: config and sync database reader, login, state, file identities,
