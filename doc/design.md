@@ -216,6 +216,18 @@ app does for collaborative tags:
 
 ## Daemon
 
+### Platforms
+
+Linux and macOS in the first version. Windows could follow, but its blocker is
+where tags would live, not the daemon: Windows has no general file tags like
+Finder tags or `user.xdg.tags`. The "Tags" property in Explorer
+(System.Keywords) exists only for some file types and is stored inside the
+file's content, so writing it would change content and trigger uploads. The
+alternatives, an NTFS alternate data stream or a shell extension, need their
+own user interface, and the desktop client on Windows usually uses virtual
+files, which have no tag concept. File identities and the integration socket
+(a named pipe) exist on Windows, so nothing in the design rules it out.
+
 ### Finding the synced folders
 
 The daemon reads the desktop client's configuration file
@@ -266,8 +278,29 @@ The daemon keeps its own SQLite database (in `$XDG_STATE_HOME` on Linux,
 `~/Library/Application Support` on macOS) with, per account and file ID:
 
 - the **base**: the tags both sides last agreed on, or *unknown*;
-- the ETag from the sync database when the base was saved;
+- the **file identity** (see below) and the ETag from the sync database when
+  the base was saved;
 - the feed revision the account has been synced to.
+
+A **file identity** tells whether a path still refers to the same file or to
+a file that replaced it:
+
+| Platform | Identity |
+|---|---|
+| Linux | device, `st_ino`, and birth time where `statx` provides it |
+| macOS | device, `st_ino`, `st_birthtime` |
+| Windows (if ever supported) | volume serial number and NTFS file ID |
+
+The desktop client relies on the same notion: it stores an inode per file and
+uses `st_ino` on Linux and macOS and the NTFS file index on Windows. Tagging
+tools change tags in place (`setxattr` on the same file), which keeps the
+identity. Downloads and editors that save by writing a new file and renaming it
+over the old one change it. The birth time guards against inode numbers being
+reused after a delete and re-create.
+
+On file systems where identities are not trustworthy, detected by file system
+type (for example NFS, SMB/CIFS and some FUSE file systems), the daemon runs
+in **strict mode** (see "Reconciliation").
 
 ### Detecting changes
 
@@ -287,6 +320,76 @@ The daemon keeps its own SQLite database (in `$XDG_STATE_HOME` on Linux,
 
   Each interval gets ±10 % random jitter so that many clients don't poll in
   lockstep. After errors, the daemon backs off exponentially up to 15 minutes.
+
+### Coordination with the desktop client
+
+While the desktop client syncs, files are replaced, created and renamed, and
+the sync database lags behind the disk. When the client downloads a newer
+version of a file, it first renames the downloaded temporary file over the
+local file, which drops the extended attributes, and only afterwards writes the
+new ETag to the sync database. The daemon must never mistake that window for a
+user removing tags.
+
+**Signal: the file manager integration socket.** The client runs a local
+socket for its file manager integrations (Dolphin, Nautilus, Caja, Finder):
+`$XDG_RUNTIME_DIR/Nextcloud/socket` on Linux, a socket in the client's app
+group container on macOS (path to be confirmed), a named pipe on Windows. It
+broadcasts to every connected listener:
+
+- `STATUS:SYNC:<folder root>` when a sync run of a folder starts, and
+  `STATUS:OK:…`, `STATUS:ERROR:…` and similar when it ends;
+- `STATUS:<status>:<path>` per file while files are being synced;
+- `UPDATE_VIEW:<folder root>`.
+
+The daemon connects as a listener and:
+
+- **holds back files the client reports as syncing**, and **defers** remote
+  tag changes for them;
+- processes deferred work when a file's status returns to `OK` and when a
+  folder reports the end of its run;
+- reconnects when the client restarts.
+
+The protocol isn't formally documented, but the separately packaged file
+manager integrations depend on it, so it changes rarely. The daemon logs
+unknown messages and ignores them. Two other signals were considered and
+rejected: the sync database has no "sync running" flag and the client keeps a
+transaction open almost permanently, and probing its locks could stall the
+client; the per-folder sync run log (`<app data>/<folder>_sync.log`, with
+"Syncrun started" and "Syncrun finished" lines) has a fiddly file name mapping,
+is rotated, and is an internal format.
+
+**The socket is not the safety mechanism.** The daemon can start before the
+client, messages can be missed while reconnecting, and the client can crash in
+the middle of a run. Correctness rests on the file identity check in
+"Reconciliation"; the socket makes the daemon's timing precise and avoids
+needless work.
+
+**Further rules:**
+
+- **Temporary and excluded files are ignored.** The daemon applies the client's
+  exclude list, including the hidden temporary files used for downloads.
+- **Debounce.** A file is processed only after a few seconds without local
+  events.
+- **Files missing from the sync database** cannot be mapped to a file ID yet.
+  They stay pending: a new local file's tags are uploaded once the client has
+  uploaded it and its file ID appears; tags from the change feed for a file
+  not yet downloaded are written once it is there.
+- **The sync database file is watched.** When it changes, typically at the end
+  of a sync run, pending files are retried.
+- **Renames and moves** need no handling: state is keyed by file ID and the
+  path is looked up again each time.
+- **Conflicts:** the client renames the local file to a conflict name, which
+  keeps its tags, and downloads the server version, which is a new file. The
+  conflict copy is uploaded later as a new file with its own file ID, and the
+  daemon uploads its tags then. The server version has a new identity, so its
+  tags are restored from the server.
+- **Reading the sync database during a run:** the daemon opens it read-only;
+  in WAL mode it sees a consistent snapshot. If the client uses a rollback
+  journal (it picks the mode depending on the file system), the daemon retries
+  on "database busy".
+- **The daemon's writes don't cause uploads:** changing an extended attribute
+  doesn't change the modification time or size, which is what the client
+  compares.
 
 ### Reconciliation
 
@@ -311,11 +414,16 @@ Rules that keep data safe:
   skipped; it is never treated as having no tags.
 - **Tags that cannot be stored locally** count as present locally, so they
   are never removed from the server because of the local platform.
-- **Lost-tags guard.** The desktop client replaces a file when it downloads a
-  newer version, which drops its extended attributes. If the file's ETag in the
-  sync database changed since the base was saved, the local file has no tags
-  and the base is not empty, the base is treated as unknown: the tags are
-  restored from the server instead of being removed there.
+- **Lost-tags guard: removals need the same file.** A tag missing locally
+  counts as a local removal only if the file identity is the same as when the
+  base was saved. If the file was replaced (by a download, a conflict, or an
+  editor that saves by renaming a new file over the old one) and tags are
+  missing, the base is treated as unknown: the tags are restored instead of
+  being removed on the server.
+- **Strict mode** (file systems with untrustworthy identities): a local
+  removal is uploaded only when the file on disk matches the sync database's
+  record (size and modification time) and has been unchanged for a while, and
+  no sync run of its folder is in progress. Otherwise the daemon waits.
 - **Server changes use `PATCH`** with the additions and removals only.
 - **Local writes re-read first.** Just before writing, the daemon reads the
   local tags again; if they changed since the decision, it skips the write and
@@ -361,8 +469,8 @@ runtime), `rust-ini` or similar (desktop client config).
    comparison on all supported databases).
 2. Server app: Files web interface (property, filter, view, sidebar tab).
 3. Daemon: tag encodings and reconciliation, ported with tests.
-4. Daemon: config and sync database reader, login, state, local watching,
-   change feed; Linux first.
+4. Daemon: config and sync database reader, login, state, file identities,
+   local watching, integration socket listener, change feed; Linux first.
 5. Daemon on macOS; packaging (systemd unit, launchd agent, signed binary).
 
 ## License
