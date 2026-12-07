@@ -11,6 +11,13 @@ npm run build
 
 The build writes `js/` and `css/`, which the app loads; they are not committed.
 
+To pack the built app into `build/personal_tags-<version>.tar.gz`, ready to extract into a
+server's `apps/` directory:
+
+```bash
+sh scripts/package.sh
+```
+
 ## Install for development
 
 Link or copy this directory into the server's `apps/` or `custom_apps/` as `personal_tags`, then:

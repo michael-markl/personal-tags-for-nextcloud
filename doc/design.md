@@ -507,16 +507,20 @@ logs in with `personal-tags login`. Logs go to journald on Linux and to
 
 ### Continuous integration
 
-`ci/github-actions.yml` (to be copied to `.github/workflows/ci.yml`) runs the daemon's format check, Clippy and tests on
-Linux and macOS, the frontend tests, type check and build, and the PHP tests
-against Nextcloud 33 and the current server `master`.
+`ci/github-actions.yml` (to be copied to `.github/workflows/ci.yml`) runs on
+pushes to `main`, tags `v*`, pull requests and on demand:
 
-### Libraries
-
-Candidates, to be checked on crates.io before use: `rusqlite` (SQLite),
-`notify` (inotify and FSEvents), `xattr`, `plist`, `reqwest` and `serde_json`
-(HTTP and JSON), `keyring` (Secret Service and Keychain), `tokio` (async
-runtime), `rust-ini` or similar (desktop client config).
+- **Daemon checks** on Linux and macOS: `cargo fmt --check`, Clippy with
+  warnings as errors, and the tests.
+- **Daemon builds**, uploaded as artifacts: Linux x86_64, Linux ARM64
+  (cross-compiled on x86_64) and a universal macOS binary (Apple silicon and
+  Intel, combined with `lipo`; unsigned). Each is packed by
+  `daemon/packaging/package.sh` with the service files and `install.sh`.
+- **App frontend**: tests, type check and build, then `server-app/scripts/package.sh`
+  packs the app; uploaded as an artifact.
+- **App PHP**: syntax check on the oldest and newest PHP that Nextcloud 33
+  supports (8.2 and 8.5), the Nextcloud coding standard, and the PHPUnit suite
+  against Nextcloud 33 and `master`, each on SQLite, PostgreSQL and MariaDB.
 
 ## Security and privacy
 

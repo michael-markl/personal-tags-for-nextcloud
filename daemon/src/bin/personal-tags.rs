@@ -12,6 +12,7 @@ use std::time::Duration;
 
 #[derive(Parser)]
 #[command(
+    name = "personal-tags",
     version,
     about = "Synchronizes Finder and file manager tags of Nextcloud-synced files with the personal tags app"
 )]

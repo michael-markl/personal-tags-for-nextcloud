@@ -3,3 +3,4 @@
 /js/
 /css/
 /.php-cs-fixer.cache
+/build/

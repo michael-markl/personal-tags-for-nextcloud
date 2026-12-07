@@ -10,7 +10,21 @@ Finder tags on macOS, `user.xdg.tags` on Linux (Dolphin and other file managers)
 cargo build --release
 ```
 
-The binary is `target/release/personal-tags`.
+The binary is `target/release/personal-tags`. To pack it with the service files into
+`target/dist/personal-tags-<version>-<target>.tar.gz`:
+
+```bash
+sh packaging/package.sh target/release/personal-tags x86_64-unknown-linux-gnu
+```
+
+## Install
+
+From a release archive or a build, install the binary to `~/.local/bin` and start it with the
+session (systemd user service on Linux, launchd agent on macOS):
+
+```bash
+sh packaging/install.sh
+```
 
 ## Use
 

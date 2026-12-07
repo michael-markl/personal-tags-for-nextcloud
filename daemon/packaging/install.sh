@@ -6,12 +6,19 @@
 #
 #   install.sh [path/to/personal-tags]
 #
-# Without an argument, the release build next to this script is used. Run `personal-tags login`
-# before or after installing; the service retries until credentials exist.
+# Without an argument, the binary from the release archive (next to the packaging directory) or
+# the release build is used. Run `personal-tags login` before or after installing; the service
+# retries until credentials exist.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
-source_binary=${1:-"$here/../target/release/personal-tags"}
+if [ -n "${1:-}" ]; then
+	source_binary=$1
+elif [ -x "$here/../personal-tags" ]; then
+	source_binary="$here/../personal-tags"
+else
+	source_binary="$here/../target/release/personal-tags"
+fi
 if [ ! -x "$source_binary" ]; then
 	echo "No binary at $source_binary; build it with 'cargo build --release' first." >&2
 	exit 1

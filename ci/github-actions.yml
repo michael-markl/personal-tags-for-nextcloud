@@ -3,19 +3,34 @@
 #
 # Copy to .github/workflows/ci.yml to enable. It lives here because the tool that created the
 # repository could not push workflow files.
+#
+# Checks everything, builds the Nextcloud app and the daemon, and uploads them as artifacts:
+#   personal_tags-app                        the app, ready to extract into a server's apps directory
+#   personal-tags-x86_64-unknown-linux-gnu   the daemon for Linux x86_64
+#   personal-tags-aarch64-unknown-linux-gnu  the daemon for Linux ARM64
+#   personal-tags-universal-apple-darwin     the daemon for macOS (Apple silicon and Intel, unsigned)
 name: CI
 
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
-  daemon:
-    name: Daemon (${{ matrix.os }})
+  daemon-check:
+    name: Daemon checks (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -29,13 +44,89 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
       - run: cargo fmt --check
-      - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
-      - run: cargo build --release
+      - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked
 
-  frontend:
-    name: Frontend
+  daemon-build-linux:
+    name: Daemon build (${{ matrix.target }})
+    needs: daemon-check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+          - target: aarch64-unknown-linux-gnu
+            cross-gcc: gcc-aarch64-linux-gnu
+            linker: aarch64-linux-gnu-gcc
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: daemon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+          key: ${{ matrix.target }}
+      - name: Install the cross compiler
+        if: matrix.cross-gcc
+        run: sudo apt-get update && sudo apt-get install -y ${{ matrix.cross-gcc }}
+      - name: Build
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: ${{ matrix.linker }}
+          CC_aarch64_unknown_linux_gnu: ${{ matrix.linker }}
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Package
+        run: sh packaging/package.sh target/${{ matrix.target }}/release/personal-tags ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: personal-tags-${{ matrix.target }}
+          path: daemon/target/dist/*.tar.gz
+          if-no-files-found: error
+
+  daemon-build-macos:
+    name: Daemon build (universal-apple-darwin)
+    needs: daemon-check
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: daemon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: daemon
+      - name: Build both architectures
+        run: |
+          cargo build --release --locked --target aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+      - name: Combine into a universal binary
+        run: |
+          mkdir -p target/universal
+          lipo -create -output target/universal/personal-tags \
+            target/aarch64-apple-darwin/release/personal-tags \
+            target/x86_64-apple-darwin/release/personal-tags
+          lipo -info target/universal/personal-tags
+      - name: Package
+        run: sh packaging/package.sh target/universal/personal-tags universal-apple-darwin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: personal-tags-universal-apple-darwin
+          path: daemon/target/dist/*.tar.gz
+          if-no-files-found: error
+
+  app-frontend:
+    name: App frontend and package
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -51,14 +142,74 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
+      - name: Package
+        run: sh scripts/package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: personal_tags-app
+          path: server-app/build/*.tar.gz
+          if-no-files-found: error
 
-  server-app:
-    name: Server app (Nextcloud ${{ matrix.server }})
+  app-php-lint:
+    name: App PHP syntax (PHP ${{ matrix.php }})
+    strategy:
+      matrix:
+        php: ['8.2', '8.5']
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Lint
+        working-directory: server-app
+        run: find lib tests templates -name '*.php' -print0 | xargs -0 -n 1 php -l
+
+  app-php-style:
+    name: App coding standard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: personal-tags
+      - uses: actions/checkout@v4
+        with:
+          repository: nextcloud/server
+          path: server
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Install the Nextcloud coding standard
+        run: composer install --working-dir=server/vendor-bin/cs-fixer --no-interaction
+      - name: php-cs-fixer
+        working-directory: personal-tags/server-app
+        env:
+          NEXTCLOUD_ROOT: ${{ github.workspace }}/server
+        run: php "$NEXTCLOUD_ROOT/vendor-bin/cs-fixer/vendor/bin/php-cs-fixer" fix --config=.php-cs-fixer.dist.php --dry-run --diff
+
+  app-php-tests:
+    name: App tests (Nextcloud ${{ matrix.server }}, ${{ matrix.database }})
     strategy:
       fail-fast: false
       matrix:
         server: [stable33, master]
+        database: [sqlite, pgsql, mysql]
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,17 +223,22 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: ctype, curl, dom, fileinfo, gd, intl, json, mbstring, openssl, pdo_sqlite, posix, sqlite3, xml, zip
+          extensions: ctype, curl, dom, fileinfo, gd, intl, json, mbstring, openssl, pdo_mysql, pdo_pgsql, pdo_sqlite, posix, sqlite3, xml, zip
           coverage: none
       - name: Install Nextcloud with the app
         working-directory: server
         run: |
+          case "${{ matrix.database }}" in
+            sqlite) database="--database=sqlite" ;;
+            pgsql) database="--database=pgsql --database-host=127.0.0.1:5432 --database-name=nextcloud --database-user=postgres --database-pass=postgres" ;;
+            mysql) database="--database=mysql --database-host=127.0.0.1:3306 --database-name=nextcloud --database-user=root --database-pass=root" ;;
+          esac
+          php occ maintenance:install $database --admin-user=admin --admin-pass=admin
           ln -s "$GITHUB_WORKSPACE/personal-tags/server-app" apps/personal_tags
-          php occ maintenance:install --database=sqlite --admin-user=admin --admin-pass=admin
           php occ app:enable personal_tags
           composer install --working-dir=vendor-bin/phpunit --no-interaction
       - name: PHPUnit
         working-directory: personal-tags/server-app
         env:
           NEXTCLOUD_ROOT: ${{ github.workspace }}/server
-        run: "$NEXTCLOUD_ROOT/vendor-bin/phpunit/vendor/bin/phpunit -c phpunit.xml"
+        run: '"$NEXTCLOUD_ROOT/vendor-bin/phpunit/vendor/bin/phpunit" -c phpunit.xml'
