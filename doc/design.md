@@ -36,8 +36,8 @@ never touches content.
 - Windows, and macOS File Provider (virtual files) mode, in the first version.
   In File Provider mode macOS hands Finder tags to the File Provider extension
   itself, so the integration belongs there, not in a daemon.
-- Nextcloud's legacy personal tags (`oc:tags`). An optional import is
-  discussed below.
+- Nextcloud's legacy personal tags (`oc:tags`). They are not imported; the app
+  starts with no tags.
 
 ## Overview
 
@@ -57,8 +57,11 @@ never touches content.
 ## Tag model
 
 - A tag is a non-empty string of at most 255 bytes of UTF-8, normalized to
-  Unicode NFC, without line breaks or NUL. Tags are compared exactly, so
-  `Work` and `work` are different tags.
+  Unicode NFC, without line breaks or NUL.
+- Tags are **stored and synchronized case-sensitively**: `Work` and `work` are
+  different tags, and the daemon and the API always compare exactly. Only
+  search and display in the web interface can be made case-insensitive (see
+  "Case-insensitive search and display").
 - An assignment is a triple (user, file, tag). A file is identified by its
   Nextcloud file ID, so tags follow a file through renames and moves.
 - Some tags cannot be stored on every platform: `user.xdg.tags` is a
@@ -66,9 +69,9 @@ never touches content.
   storable on Linux. Such tags stay on the server and are never removed
   because the local side lacks them (see "Reconciliation").
 
-Open question: Finder treats tag names case-insensitively in places. Whether
-the server should also fold case needs to be checked on macOS before the
-first release.
+Finder may treat tag names case-insensitively in places, for example when
+suggesting existing tags. That doesn't change the model: whatever names end up
+in a file's attribute are synchronized as they are.
 
 ## Server app
 
@@ -76,9 +79,16 @@ first release.
 
 | Table | Columns | Purpose |
 |---|---|---|
-| `file_tags_assignments` | `user_id`, `file_id`, `tag` | the tags; unique over all three; indexes on (`user_id`, `file_id`) and (`user_id`, `tag`) |
+| `file_tags_assignments` | `user_id`, `file_id`, `tag`, `tag_folded` | the tags; unique over (`user_id`, `file_id`, `tag`); indexes on (`user_id`, `file_id`), (`user_id`, `tag`) and (`user_id`, `tag_folded`) |
 | `file_tags_changes` | `user_id`, `file_id`, `revision` | the latest revision at which the tags of a file changed for a user; unique over (`user_id`, `file_id`) |
 | `file_tags_counters` | `user_id`, `revision` | the latest revision handed out for a user |
+
+`tag_folded` holds the Unicode case folding of the tag
+(`mb_convert_case($tag, MB_CASE_FOLD)`) for case-insensitive search. All
+comparisons of `tag` must be exact on every database Nextcloud supports. In
+particular, MySQL and MariaDB collations are often case-insensitive, which
+would make `Work` and `work` collide in the unique index. Tests must cover
+this on each database.
 
 Every change of a user's tags on a file, in one transaction:
 
@@ -142,6 +152,24 @@ user's files with that tag until it finds an accessible one. A background job
 removes assignments of files that no longer exist or that the user can no
 longer access, which keeps that check short.
 
+### Case-insensitive search and display
+
+An admin setting, **"Case-insensitive tag search and display"**, off by
+default, controls how the web interface and its endpoints treat case. It never
+affects storage, the change feed or the daemon.
+
+| | Setting off (default) | Setting on |
+|---|---|---|
+| `GET /tags` | one entry per exact tag | one entry per case-folded tag, with all variants listed; shown under its most used variant (ties: the first in sort order); the count includes files with any variant |
+| `GET /tags/{tag}/files`, list filter, "File tags" view | files with exactly this tag | files with any variant of this tag |
+| Sidebar tab | a file's tags as stored | a file's tags as stored; adding a tag that differs only in case from one the file already has is treated as already present |
+| Tag suggestions while typing | exact | variants grouped |
+
+A file can carry two variants such as `Work` and `work`, for example when they
+were set on different devices. The setting only changes how they are found and
+grouped; both stay stored. Whether the setting should also be available per
+user is left open.
+
 ### File lifecycle
 
 - **Deleted files:** assignments stay while a file is in the trash bin, since
@@ -162,12 +190,6 @@ app does for collaborative tags:
 | filter a listing by tag | `registerFileListFilter()` |
 | "File tags" view with all files of a tag | `Navigation.register(new View(...))` |
 | show and edit the tags of a file | `registerSidebarTab()` |
-
-### Import of legacy personal tags
-
-An optional `occ file_tags:import-legacy` command could copy a user's
-existing `oc:tags` (except favorites) into the app. Whether that is wanted
-depends on the discussion about deprecating `oc:tags` in Nextcloud server.
 
 ## Daemon
 
@@ -301,7 +323,8 @@ runtime), `rust-ini` or similar (desktop client config).
 
 ## Milestones
 
-1. Server app: storage, change feed and API, with tests.
+1. Server app: storage, change feed and API, with tests (including exact tag
+   comparison on all supported databases).
 2. Server app: Files web interface (property, filter, view, sidebar tab).
 3. Daemon: tag encodings and reconciliation, ported with tests.
 4. Daemon: config and sync database reader, login, state, local watching,
@@ -310,8 +333,8 @@ runtime), `rust-ini` or similar (desktop client config).
 
 ## Open questions
 
-- Case sensitivity of tag names (see "Tag model").
-- Should the app import legacy `oc:tags`?
+- Should case-insensitive search and display also be a per-user setting, in
+  addition to the admin setting?
 - License: Nextcloud apps are usually AGPL-3.0-or-later. Code ported from the
   desktop client is GPL-2.0-or-later, which allows relicensing under a later
   GPL version. AGPL-3.0-or-later for the whole repository is the likely
