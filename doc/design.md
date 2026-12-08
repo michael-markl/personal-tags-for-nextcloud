@@ -2,6 +2,13 @@
 
 Status: draft for review.
 
+> **Superseded for the client side.** Tag synchronization now lives in the
+> desktop client itself (`desktop-client/` submodule, see its
+> `doc/personal-tags.md`). The client keeps its sync database exclusively
+> locked, so a separate daemon cannot see which files are being synced or map
+> them to file IDs reliably. The server app sections below stay current; the
+> [Daemon](#daemon) section describes the abandoned daemon.
+
 Personal tags are labels on files that only their user sees, like Finder tags on macOS or
 `user.xdg.tags` on Linux. This project makes them available everywhere a
 user works with their Nextcloud files:

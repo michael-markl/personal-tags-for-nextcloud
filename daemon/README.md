@@ -1,5 +1,8 @@
 # personal-tags daemon
 
+> **Superseded.** Tag synchronization is now part of the desktop client (see the
+> `desktop-client/` submodule). This daemon is no longer developed.
+
 Keeps the tags of files synced by the Nextcloud desktop client in step with the personal tags app:
 Finder tags on macOS, `user.xdg.tags` on Linux (Dolphin and other file managers). See
 [../doc/design.md](../doc/design.md).

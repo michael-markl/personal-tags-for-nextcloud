@@ -6,11 +6,27 @@ Personal file tags for Nextcloud, synchronized with Finder tags on macOS and
 - [`server-app/`](server-app/README.md): Nextcloud app (33 and newer) that stores
   the tags and adds them to the Files web interface: filter, "Personal tags" view,
   sidebar tab and settings (PHP, TypeScript).
-- [`daemon/`](daemon/README.md): sync daemon for Linux and macOS that runs next to
-  the Nextcloud desktop client and keeps the tags of synced files in step with
-  the server (Rust).
+- [`desktop-client/`](https://github.com/michael-markl/nc-desktop/tree/claude/fervent-dijkstra-hoibhx)
+  (git submodule): the Nextcloud desktop client with personal tag synchronization
+  built into its sync engine, for Linux and macOS (C++, Qt). Its
+  [`doc/personal-tags.md`](https://github.com/michael-markl/nc-desktop/blob/claude/fervent-dijkstra-hoibhx/doc/personal-tags.md)
+  describes the client side. Clone with `git clone --recurse-submodules`, or run
+  `git submodule update --init` in an existing clone.
+- [`daemon/`](daemon/README.md): superseded by the desktop client integration. A
+  separate sync daemon (Rust) that ran next to the desktop client; it cannot read
+  the client's sync state, whose database the client keeps locked, so it is no
+  longer developed.
 
 See [doc/design.md](doc/design.md) for the design.
+
+## End-to-end test
+
+[`e2e/run.sh`](e2e/run.sh) builds `nextcloudcmd` from the `desktop-client`
+submodule, starts Nextcloud 33 with the app in a container, and runs
+[`e2e/test_desktop_client.py`](e2e/test_desktop_client.py): tags changed locally
+and on the server, merged, kept across downloads, and picked up by a second
+client. It needs Docker (or `CONTAINER=podman`) and python3 on Linux, and runs
+in CI as the "Desktop client end-to-end test" job.
 
 ## License
 
