@@ -67,6 +67,21 @@ occ status
 occ app:enable personal_tags
 occ config:system:set skeletondirectory --value=''
 "$CONTAINER" exec -u www-data -e OC_PASS="$NC_PASSWORD" "$SERVER_NAME" php occ user:add --password-from-env "$NC_USER"
+# Web workers cache the enabled apps in APCu, so they may not know about the app yet.
+"$CONTAINER" restart "$SERVER_NAME" >/dev/null
+capabilities_ready=false
+for _ in $(seq 1 60); do
+    if curl -fsS -u "$NC_USER:$NC_PASSWORD" -H "OCS-APIRequest: true" \
+        "http://localhost:$PORT/ocs/v1.php/cloud/capabilities?format=json" 2>/dev/null | grep -q '"personal_tags"'; then
+        capabilities_ready=true
+        break
+    fi
+    sleep 2
+done
+if [ "$capabilities_ready" != true ]; then
+    echo "The server does not announce the personal tags app" >&2
+    exit 1
+fi
 echo "::endgroup::"
 
 mkdir -p "$WORKDIR"
