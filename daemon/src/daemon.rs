@@ -9,7 +9,7 @@ use crate::engine::{self, Folder, Outcome};
 use crate::identity;
 use crate::journal::Journal;
 use crate::push::{self, PushEvent};
-use crate::secrets::SecretStore;
+use crate::secrets::{SecretStore, StoredLogin};
 use crate::socket::{self, ClientMessage, SyncActivity};
 use crate::state::State;
 use crate::tags::local::{self, Format};
@@ -101,8 +101,8 @@ pub async fn prepare(options: &Options, secrets: &dyn SecretStore) -> Result<Pla
 
 async fn prepare_account(account: &ClientAccount, secrets: &dyn SecretStore) -> Option<AccountRuntime> {
     let key = account.key();
-    let password = match secrets.get(&key) {
-        Ok(Some(password)) => password,
+    let stored = match secrets.get(&key) {
+        Ok(Some(secret)) => StoredLogin::decode(&secret, &account.user),
         Ok(None) => {
             tracing::warn!(account = key, "not logged in; run `personal-tags login`");
             return None;
@@ -112,9 +112,16 @@ async fn prepare_account(account: &ClientAccount, secrets: &dyn SecretStore) -> 
             return None;
         }
     };
-    let client = api::Client::new(&account.server_url, &account.user, &password).ok()?;
+    let client = api::Client::new(&account.server_url, &stored.login, &stored.password).ok()?;
     let capabilities = match client.capabilities().await {
         Ok(capabilities) => capabilities,
+        Err(api::ApiError::Unauthorized) => {
+            tracing::warn!(
+                account = key,
+                "the server refused the stored app password; run `personal-tags login` again"
+            );
+            return None;
+        }
         Err(error) => {
             tracing::warn!(account = key, %error, "cannot reach the server");
             return None;

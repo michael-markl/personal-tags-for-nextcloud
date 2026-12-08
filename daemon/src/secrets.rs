@@ -9,6 +9,31 @@ use std::sync::Mutex;
 
 const SERVICE: &str = "personal-tags-daemon";
 
+/// An app password and the login name it was created for.
+///
+/// Nextcloud accepts an app password only with that login name, which can differ from the user ID
+/// (for example an e-mail address).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct StoredLogin {
+    pub login: String,
+    pub password: String,
+}
+
+impl StoredLogin {
+    pub fn encode(&self) -> String {
+        serde_json::to_string(self).expect("two strings always serialize")
+    }
+
+    /// Reads a stored secret. A plain password, as stored by earlier versions, is paired with
+    /// `default_login`.
+    pub fn decode(secret: &str, default_login: &str) -> Self {
+        serde_json::from_str(secret).unwrap_or_else(|_| Self {
+            login: default_login.to_string(),
+            password: secret.to_string(),
+        })
+    }
+}
+
 pub trait SecretStore: Send + Sync {
     fn get(&self, account: &str) -> Result<Option<String>, String>;
     fn set(&self, account: &str, secret: &str) -> Result<(), String>;
@@ -138,6 +163,26 @@ impl SecretStore for MemoryStore {
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn stored_login_keeps_the_login_name() {
+        let stored = StoredLogin {
+            login: "michael@example.com".into(),
+            password: "app pw".into(),
+        };
+        assert_eq!(StoredLogin::decode(&stored.encode(), "Michael"), stored);
+    }
+
+    #[test]
+    fn plain_passwords_use_the_default_login() {
+        assert_eq!(
+            StoredLogin::decode("legacy-password", "Michael"),
+            StoredLogin {
+                login: "Michael".into(),
+                password: "legacy-password".into()
+            }
+        );
+    }
 
     #[test]
     fn file_store_round_trips_and_stays_private() {

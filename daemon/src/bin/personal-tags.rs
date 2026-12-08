@@ -4,7 +4,7 @@
 //! `personal-tags`: synchronizes the tags of files synced by the Nextcloud desktop client.
 
 use clap::{Parser, Subcommand};
-use personal_tags_daemon::secrets::{FileStore, KeyringStore, SecretStore};
+use personal_tags_daemon::secrets::{FileStore, KeyringStore, SecretStore, StoredLogin};
 use personal_tags_daemon::{api, client_config, daemon, login, socket, tags};
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -111,7 +111,11 @@ async fn login_command(cli: &Cli, server: Option<&str>, secrets: &dyn SecretStor
                 account.user
             ));
         }
-        secrets.set(&account.key(), &credentials.app_password)?;
+        let stored = StoredLogin {
+            login: credentials.login_name.clone(),
+            password: credentials.app_password.clone(),
+        };
+        secrets.set(&account.key(), &stored.encode())?;
         println!("Logged in to {} as {user_id}.", account.server_url);
     }
     Ok(())
