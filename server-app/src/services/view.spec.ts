@@ -46,7 +46,10 @@ describe('Personal tags view', () => {
 
 		expect(folder.displayname).toBe('Work')
 		expect(fetchFilesWithTag).toHaveBeenCalledWith('Work')
-		expect(contents[0].source).toBe('https://cloud.example/remote.php/dav/files/alice/dir/my%20file.txt')
+		expect(contents[0].source).toBe('https://cloud.example/remote.php/dav/files/alice/dir/my file.txt')
+		expect(contents[0].encodedSource).toBe('https://cloud.example/remote.php/dav/files/alice/dir/my%20file.txt')
+		expect(contents[0].basename).toBe('my file.txt')
+		expect(contents[0].path).toBe('/dir/my file.txt')
 		expect(contents[0].fileid).toBe(7)
 		expect(contents[0].attributes['personal-tags']).toBe('["Work"]')
 		expect(contents[1].type).toBe(FileType.Folder)
@@ -60,6 +63,15 @@ describe('Personal tags view', () => {
 
 	it('fails for an unknown tag', async () => {
 		await expect(getContents('/Nope')).rejects.toThrow('Personal tag not found')
+	})
+
+	it('keeps characters that need encoding in names and paths', () => {
+		const node = taggedFileToNode({ id: 3, path: '/50% off/R&D #1 ü?.txt', name: 'R&D #1 ü?.txt', type: 'file', mimetype: 'text/plain', size: 1, mtime: 2, etag: 'e', permissions: 1, tags: [] })
+		expect(node.basename).toBe('R&D #1 ü?.txt')
+		expect(node.displayname).toBe('R&D #1 ü?.txt')
+		expect(node.path).toBe('/50% off/R&D #1 ü?.txt')
+		expect(node.dirname).toBe('/50% off')
+		expect(node.encodedSource).toBe('https://cloud.example/remote.php/dav/files/alice/50%25%20off/R%26D%20%231%20%C3%BC%3F.txt')
 	})
 
 	it('converts API timestamps from seconds', () => {

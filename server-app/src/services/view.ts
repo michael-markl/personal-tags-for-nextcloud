@@ -56,12 +56,15 @@ export function tagToFolder(tag: VisibleTag): Folder {
 /**
  * A node for a tagged file, built from the API response without another WebDAV request.
  *
+ * The files library expects an unencoded source: it derives the name and path from it and
+ * encodes it itself for requests.
+ *
  * @param file - The file as returned by the API
  */
 export function taggedFileToNode(file: TaggedFile): INode {
 	const data = {
 		id: file.id,
-		source: `${getRemoteURL()}${getRootPath()}${file.path.split('/').map(encodeURIComponent).join('/')}`,
+		source: `${getRemoteURL()}${getRootPath()}${file.path}`,
 		root: getRootPath(),
 		owner: owner(),
 		mime: file.mimetype,
