@@ -244,3 +244,16 @@ jobs:
         env:
           NEXTCLOUD_ROOT: ${{ github.workspace }}/server
         run: '"$NEXTCLOUD_ROOT/vendor-bin/phpunit/vendor/bin/phpunit" -c phpunit.xml'
+
+  desktop-client-e2e:
+    name: Desktop client end-to-end test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - name: Build nextcloudcmd, start Nextcloud with the app, and run the test
+        env:
+          E2E_WORKDIR: ${{ runner.temp }}/e2e
+        run: e2e/run.sh
