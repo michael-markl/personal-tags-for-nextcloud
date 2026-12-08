@@ -27,8 +27,10 @@ class TagNormalizerTest extends TestCase {
 	}
 
 	public function testKeepsCaseAndInnerCharacters(): void {
-		$this->assertSame('R&D/2026, Q1', $this->normalizer->normalize('R&D/2026, Q1'));
+		$this->assertSame('R&D/2026; Q1', $this->normalizer->normalize('R&D/2026; Q1'));
 		$this->assertSame(' padded ', $this->normalizer->normalize(' padded '));
+		// Only the ASCII comma separates Linux tags.
+		$this->assertSame("a\u{FF0C}b", $this->normalizer->normalize("a\u{FF0C}b"));
 	}
 
 	public function testAcceptsExactlyMaxBytes(): void {
@@ -47,6 +49,8 @@ class TagNormalizerTest extends TestCase {
 			'line feed' => ["a\nb"],
 			'carriage return' => ["a\rb"],
 			'NUL' => ["a\0b"],
+			'comma' => ['a,b'],
+			'only a comma' => [','],
 			'invalid UTF-8' => ["\xff\xfe"],
 		];
 	}

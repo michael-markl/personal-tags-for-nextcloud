@@ -20,7 +20,7 @@ class TagNormalizer {
 
 	/**
 	 * @return string the tag in Unicode NFC
-	 * @throws InvalidTagException if the tag is empty, too long, not UTF-8 or contains a line break or NUL
+	 * @throws InvalidTagException if the tag is empty, too long, not UTF-8 or contains a line break, NUL or comma
 	 */
 	public function normalize(mixed $tag): string {
 		if (!is_string($tag) || $tag === '') {
@@ -38,6 +38,10 @@ class TagNormalizer {
 		}
 		if (strpbrk($normalized, "\n\r\0") !== false) {
 			throw new InvalidTagException('A tag must not contain line breaks or NUL');
+		}
+		// Linux file managers store tags as a comma-separated list.
+		if (str_contains($normalized, ',')) {
+			throw new InvalidTagException('A tag must not contain commas');
 		}
 		return $normalized;
 	}

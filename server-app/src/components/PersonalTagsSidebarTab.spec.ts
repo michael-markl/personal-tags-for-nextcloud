@@ -89,6 +89,13 @@ describe('PersonalTagsSidebarTab', () => {
 		expect(wrapper.find('.personal-tags-tab__error').text()).toContain('cannot be empty')
 	})
 
+	it('explains that tags cannot contain commas', async () => {
+		const wrapper = await mountTab()
+		await typeAndSubmit(wrapper, 'red,blue')
+		expect(changePersonalTags).not.toHaveBeenCalled()
+		expect(wrapper.find('.personal-tags-tab__error').text()).toContain('cannot contain commas')
+	})
+
 	it('shows an error when saving fails and keeps the tags', async () => {
 		vi.mocked(changePersonalTags).mockRejectedValue(new Error('500'))
 		const wrapper = await mountTab()

@@ -64,17 +64,18 @@ never touches content.
 ## Tag model
 
 - A tag is a non-empty string of at most 255 bytes of UTF-8, normalized to
-  Unicode NFC, without line breaks or NUL.
+  Unicode NFC, without line breaks, NUL or commas. Commas are excluded because
+  `user.xdg.tags` on Linux is a comma-separated list.
 - Tags are **stored and synchronized case-sensitively**: `Work` and `work` are
   different tags, and the daemon and the API always compare exactly. Only
   search and display in the web interface can be made case-insensitive (see
   "Case-insensitive search and display").
 - An assignment is a triple (user, file, tag). A file is identified by its
   Nextcloud file ID, so tags follow a file through renames and moves.
-- Some tags cannot be stored on every platform: `user.xdg.tags` is a
-  comma-separated list, so commas and leading or trailing spaces are not
-  storable on Linux. Such tags stay on the server and are never removed
-  because the local side lacks them (see "Reconciliation").
+- Some tags cannot be stored on every platform: `user.xdg.tags` trims its
+  entries, so tags with leading or trailing spaces are not storable on Linux.
+  Such tags stay on the server and are never removed because the local side
+  lacks them (see "Reconciliation").
 
 Finder may treat tag names case-insensitively in places, for example when
 suggesting existing tags. That doesn't change the model: whatever names end up

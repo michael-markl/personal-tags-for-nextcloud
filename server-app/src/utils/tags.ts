@@ -82,6 +82,9 @@ export function validateTag(tag: string): string | null {
 	if (/[\n\r\0]/.test(tag)) {
 		return 'line-break'
 	}
+	if (tag.includes(',')) {
+		return 'comma'
+	}
 	if (new TextEncoder().encode(tag.normalize('NFC')).length > 255) {
 		return 'too-long'
 	}

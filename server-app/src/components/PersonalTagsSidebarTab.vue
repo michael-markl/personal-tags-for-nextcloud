@@ -73,6 +73,7 @@ const suggestions = computed(() => known.value.filter((tag) => !isAlreadyTagged(
 const messages: Record<string, string> = {
 	empty: t(APP_ID, 'A tag cannot be empty.'),
 	'line-break': t(APP_ID, 'A tag cannot contain line breaks.'),
+	comma: t(APP_ID, 'A tag cannot contain commas.'),
 	'too-long': t(APP_ID, 'A tag can be at most 255 bytes long.'),
 }
 
