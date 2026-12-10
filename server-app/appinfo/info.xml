@@ -10,7 +10,7 @@
 	<summary>Personal file tags, synchronized with Finder tags and Linux file manager tags</summary>
 	<description><![CDATA[Tag your files with personal labels. Tags are visible only to you, also on shared files.
 
-Filter folders by tag, list all files with a tag, and edit a file's tags in the sidebar. The personal-tags daemon keeps the tags of files synced by the desktop client in step with Finder tags on macOS and `user.xdg.tags` on Linux.]]></description>
+Filter folders by tag, list all files with a tag, and edit a file's tags in the sidebar. The Nextcloud desktop client with personal tag support keeps the tags of synced files in step with Finder tags on macOS and `user.xdg.tags` on Linux.]]></description>
 	<version>0.1.0</version>
 	<licence>agpl</licence>
 	<author>Personal tags contributors</author>

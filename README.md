@@ -12,10 +12,6 @@ Personal file tags for Nextcloud, synchronized with Finder tags on macOS and
   [`doc/personal-tags.md`](https://github.com/michael-markl/nc-desktop/blob/claude/fervent-dijkstra-hoibhx/doc/personal-tags.md)
   describes the client side. Clone with `git clone --recurse-submodules`, or run
   `git submodule update --init` in an existing clone.
-- [`daemon/`](daemon/README.md): superseded by the desktop client integration. A
-  separate sync daemon (Rust) that ran next to the desktop client; it cannot read
-  the client's sync state, whose database the client keeps locked, so it is no
-  longer developed.
 
 See [doc/design.md](doc/design.md) for the design.
 
@@ -31,3 +27,4 @@ in CI as the "Desktop client end-to-end test" job.
 ## License
 
 AGPL-3.0-or-later, see [LICENSES/AGPL-3.0-or-later.txt](LICENSES/AGPL-3.0-or-later.txt).
+The `desktop-client` submodule keeps the desktop client's license, GPL-2.0-or-later.
