@@ -11,6 +11,8 @@ Environment:
   NC_URL        server URL, e.g. http://localhost:8080
   NC_USER       user to sync as
   NC_PASSWORD   the user's password
+  NC_ADMIN_USER, NC_ADMIN_PASSWORD
+                an admin, who creates system tags and synchronizes hidden ones
   NEXTCLOUDCMD  command that runs nextcloudcmd, split on spaces (e.g. a `docker run ...` prefix)
   E2E_WORKDIR   directory for the local sync folders
 """
@@ -29,29 +31,35 @@ import xml.etree.ElementTree as ET
 NC_URL = os.environ["NC_URL"].rstrip("/")
 NC_USER = os.environ["NC_USER"]
 NC_PASSWORD = os.environ["NC_PASSWORD"]
+NC_ADMIN_USER = os.environ["NC_ADMIN_USER"]
+NC_ADMIN_PASSWORD = os.environ["NC_ADMIN_PASSWORD"]
 NEXTCLOUDCMD = shlex.split(os.environ["NEXTCLOUDCMD"])
 WORKDIR = os.environ["E2E_WORKDIR"]
 
 TAG_ATTRIBUTE = "user.xdg.tags"
 API = "/ocs/v2.php/apps/personal_tags/api/v1/"
-AUTH = "Basic " + base64.b64encode(f"{NC_USER}:{NC_PASSWORD}".encode()).decode()
+USER = (NC_USER, NC_PASSWORD)
+ADMIN = (NC_ADMIN_USER, NC_ADMIN_PASSWORD)
+OC = "{http://owncloud.org/ns}"
+NC = "{http://nextcloud.org/ns}"
 
 
 class Failure(Exception):
     pass
 
 
-def request(method, path, body=None, headers=None):
+def request(method, path, body=None, headers=None, user=USER, with_headers=False):
     data = body if isinstance(body, (bytes, type(None))) else json.dumps(body).encode()
     req = urllib.request.Request(NC_URL + path, data=data, method=method)
-    req.add_header("Authorization", AUTH)
+    req.add_header("Authorization", "Basic " + base64.b64encode(f"{user[0]}:{user[1]}".encode()).decode())
     for key, value in (headers or {}).items():
         req.add_header(key, value)
     try:
         with urllib.request.urlopen(req) as response:
-            return response.status, response.read()
+            result = (response.status, response.read(), response.headers)
     except urllib.error.HTTPError as error:
-        return error.code, error.read()
+        result = (error.code, error.read(), error.headers)
+    return result if with_headers else result[:2]
 
 
 def ocs(method, endpoint, body=None):
@@ -65,19 +73,19 @@ def ocs(method, endpoint, body=None):
     return json.loads(content)["ocs"]["data"]
 
 
-def dav_path(path):
-    return f"/remote.php/dav/files/{urllib.parse.quote(NC_USER)}/" + urllib.parse.quote(path)
+def dav_path(path, user=USER):
+    return f"/remote.php/dav/files/{urllib.parse.quote(user[0])}/" + urllib.parse.quote(path)
 
 
-def put(path, content):
-    status, body = request("PUT", dav_path(path), content)
+def put(path, content, user=USER):
+    status, body = request("PUT", dav_path(path, user), content, user=user)
     if status not in (201, 204):
         raise Failure(f"PUT {path} answered {status}: {body[:200]!r}")
 
 
-def file_id(path):
+def file_id(path, user=USER):
     body = b'<d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:prop><oc:fileid/></d:prop></d:propfind>'
-    status, content = request("PROPFIND", dav_path(path), body, {"Depth": "0", "Content-Type": "application/xml"})
+    status, content = request("PROPFIND", dav_path(path, user), body, {"Depth": "0", "Content-Type": "application/xml"}, user=user)
     if status != 207:
         raise Failure(f"PROPFIND {path} answered {status}")
     element = ET.fromstring(content).find(".//{http://owncloud.org/ns}fileid")
@@ -103,29 +111,66 @@ def server_revision():
             return revision
 
 
-def local_tags(folder, path):
+def create_system_tag(name, visible=True):
+    """Creates a system tag as the admin and returns its ID."""
+    status, body, headers = request("POST", "/remote.php/dav/systemtags/", {"name": name, "userVisible": visible, "userAssignable": True},
+                                    {"Content-Type": "application/json"}, user=ADMIN, with_headers=True)
+    if status != 201:
+        raise Failure(f"creating system tag {name} answered {status}: {body[:200]!r}")
+    return headers["Content-Location"].rstrip("/").rsplit("/", 1)[-1]
+
+
+def assign_system_tag(path, tag_id, user=USER):
+    status, body = request("PUT", f"/remote.php/dav/systemtags-relations/files/{file_id(path, user)}/{tag_id}", b"", user=user)
+    if status not in (201, 409):
+        raise Failure(f"assigning system tag {tag_id} to {path} answered {status}: {body[:200]!r}")
+
+
+def rename_system_tag(tag_id, name):
+    body = ('<d:propertyupdate xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns"><d:set><d:prop>'
+            f'<oc:display-name>{name}</oc:display-name></d:prop></d:set></d:propertyupdate>').encode()
+    status, content = request("PROPPATCH", f"/remote.php/dav/systemtags/{tag_id}", body, {"Content-Type": "application/xml"}, user=ADMIN)
+    if status != 207:
+        raise Failure(f"renaming system tag {tag_id} answered {status}: {content[:200]!r}")
+
+
+def system_tags(path, user=USER, visible=True):
+    """The names of the file's system tags that the user sees, visible or hidden ones."""
+    body = b'<d:propfind xmlns:d="DAV:" xmlns:nc="http://nextcloud.org/ns"><d:prop><nc:system-tags/></d:prop></d:propfind>'
+    status, content = request("PROPFIND", dav_path(path, user), body, {"Depth": "0", "Content-Type": "application/xml"}, user=user)
+    if status != 207:
+        raise Failure(f"PROPFIND {path} answered {status}")
+    tags = ET.fromstring(content).iter(NC + "system-tag")
+    return sorted(tag.text for tag in tags if (tag.get(OC + "user-visible") != "false") == visible)
+
+
+def local_tags(folder, path, prefix=None):
     try:
         raw = os.getxattr(os.path.join(folder, path), TAG_ATTRIBUTE)
     except OSError:
         return []
-    return sorted(tag.strip() for tag in raw.decode().split(",") if tag.strip())
+    tags = sorted(tag.strip() for tag in raw.decode().split(",") if tag.strip())
+    if prefix is None:
+        return tags
+    return [tag for tag in tags if tag.startswith(prefix)]
 
 
 def set_local_tags(folder, path, tags):
     os.setxattr(os.path.join(folder, path), TAG_ATTRIBUTE, ",".join(tags).encode())
 
 
-def sync(folder):
+def sync(folder, flags=("--personal-tags",), user=USER):
     os.makedirs(folder, exist_ok=True)
-    command = NEXTCLOUDCMD + ["--non-interactive", "--personal-tags", "-u", NC_USER, "-p", NC_PASSWORD, folder, NC_URL]
+    command = NEXTCLOUDCMD + ["--non-interactive", *flags, "-u", user[0], "-p", user[1], folder, NC_URL]
     result = subprocess.run(command, capture_output=True, text=True)
     log = result.stdout + result.stderr
     if result.returncode != 0:
         print(log[-20000:])
         raise Failure(f"nextcloudcmd failed with exit code {result.returncode}")
-    if "Personal tags are not synchronized" in log:
-        print(log[-20000:])
-        raise Failure("nextcloudcmd did not enable personal tag synchronization")
+    for flag, warning in (("--personal-tags", "Personal tags are not synchronized"), ("--shared-tags", "Shared tags are not synchronized")):
+        if flag in flags and warning in log:
+            print(log[-20000:])
+            raise Failure(f"nextcloudcmd did not enable {flag}")
     return log
 
 
@@ -221,7 +266,59 @@ def main():
     expect(server_tags("new.txt"), [], "server tags after removing all tags on the second client")
     expect(local_tags(first, "new.txt"), [], "first client after removing all tags on the second client")
 
+    test_system_tags(first)
+
     print("All end-to-end checks passed")
+
+
+def test_system_tags(first):
+    both = ("--personal-tags", "--shared-tags")
+    third = os.path.join(WORKDIR, "third")
+
+    print("System tags assigned on the server appear locally as shared: tags")
+    team = create_system_tag("Team")
+    sync(first, both)
+    assign_system_tag("docs/report.txt", team)
+    sync(first, both)
+    expect(local_tags(first, "docs/report.txt", "shared:"), ["shared:Team"], "local shared tags of report")
+    expect(server_tags("docs/report.txt"), ["local", "project", "remote"], "personal tags of report stay as they were")
+
+    print("Local shared: tags reach the server, new tags are created")
+    set_local_tags(first, "plain.txt", local_tags(first, "plain.txt") + ["shared:Release", "shared:team"])
+    sync(first, both)
+    expect(system_tags("plain.txt"), ["Release", "Team"], "system tags of plain")
+    sync(first, both)
+    expect(local_tags(first, "plain.txt", "shared:"), ["shared:Release", "shared:Team"], "local spelling follows the server")
+    expect(server_tags("plain.txt"), ["Grün", "added"], "personal tags of plain stay as they were")
+
+    print("Removals propagate both ways")
+    set_local_tags(first, "docs/report.txt", [tag for tag in local_tags(first, "docs/report.txt") if tag != "shared:Team"])
+    sync(first, both)
+    expect(system_tags("docs/report.txt"), [], "system tags of report after a local removal")
+    request("DELETE", f"/remote.php/dav/systemtags-relations/files/{file_id('plain.txt')}/{team}")
+    sync(first, both)
+    expect(local_tags(first, "plain.txt", "shared:"), ["shared:Release"], "local shared tags after a server removal")
+
+    print("A server-side rename becomes a local rename")
+    rename_system_tag(team, "Crew")
+    assign_system_tag("new.txt", team)
+    sync(first, both)
+    expect(local_tags(first, "new.txt", "shared:"), ["shared:Crew"], "local shared tags of new after the rename")
+
+    print("Hidden tags: synchronized for an admin who enables them, invisible to others")
+    retention = create_system_tag("Retention", visible=False)
+    put("admin.txt", b"admin", ADMIN)
+    assign_system_tag("admin.txt", retention, ADMIN)
+    sync(third, ("--shared-tags",), ADMIN)
+    expect(local_tags(third, "admin.txt"), [], "admin without hidden tags enabled")
+    sync(third, ("--shared-tags", "--hidden-tags"), ADMIN)
+    expect(local_tags(third, "admin.txt"), ["hidden:Retention"], "admin with hidden tags enabled")
+    set_local_tags(third, "admin.txt", [])
+    sync(third, ("--shared-tags", "--hidden-tags"), ADMIN)
+    expect(system_tags("admin.txt", ADMIN, visible=False), [], "hidden tags of admin.txt after a local removal")
+    log = sync(first, both + ("--hidden-tags",))
+    expect("Hidden tags are not synchronized" in log, True, "a non-admin is told hidden tags are not synchronized")
+    expect(local_tags(first, "plain.txt", "hidden:"), [], "a non-admin gets no hidden tags")
 
 
 if __name__ == "__main__":

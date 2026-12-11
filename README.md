@@ -25,7 +25,7 @@ See [doc/design.md](doc/design.md) for the design.
 submodule, starts Nextcloud 33 with the app in a container, and runs
 [`e2e/test_desktop_client.py`](e2e/test_desktop_client.py): tags changed locally
 and on the server, merged, kept across downloads, and picked up by a second
-client. It needs Docker (or `CONTAINER=podman`) and python3 on Linux, and runs
+client, plus system tags as `shared:` tags and hidden tags for an admin. It needs Docker (or `CONTAINER=podman`) and python3 on Linux, and runs
 in CI as the "Desktop client end-to-end test" job.
 
 ## License
