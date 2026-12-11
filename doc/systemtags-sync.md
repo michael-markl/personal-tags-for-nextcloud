@@ -185,8 +185,8 @@ restored, and unreadable local tags never cause a server change.
 | Remove a tag | `DELETE systemtags-relations/files/<fileid>/<tagid>` |
 | Local `shared:New` for a tag that does not exist | Create and assign it with one `POST systemtags-relations/files/<fileid>` (visible, assignable) |
 | Local `hidden:New` for a hidden tag that does not exist | Not created; stays local and is counted in the status |
-| Tag the user may not assign (`can-assign` false), or a file without write permission | Read-only: a local removal comes back on the next run; a local addition is not sent, stays local and is counted in the status |
-| Server rejects a change anyway | Local tags stay as they are, the base keeps the old state, the change is retried next run and counted in the status |
+| Tag the user may not assign (`can-assign` false) | Read-only: a local removal comes back on the next run; a local addition is not sent, stays local and is counted in the status |
+| Server rejects a change, for example on a file without write permission | Local tags stay as they are, the base keeps the old state, the change is retried next run and counted in the status |
 | Name longer than 64 bytes | Never sent; stays local |
 | Server tag the platform cannot store locally (on Linux: commas, leading or trailing spaces) | Never written locally, never removed because it is missing locally |
 
