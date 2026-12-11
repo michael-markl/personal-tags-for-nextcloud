@@ -1,0 +1,19 @@
+{
+	"name": "michael-markl/systemtags-sync-server-app",
+	"description": "Nextcloud app that lets sync clients notice changes of system tags",
+	"license": "AGPL-3.0-or-later",
+	"type": "project",
+	"require": {
+		"php": "^8.2"
+	},
+	"autoload": {
+		"psr-4": {
+			"OCA\\SystemTagsSync\\": "lib/"
+		}
+	},
+	"autoload-dev": {
+		"psr-4": {
+			"OCA\\SystemTagsSync\\Tests\\": "tests/"
+		}
+	}
+}

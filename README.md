@@ -6,6 +6,10 @@ Personal file tags for Nextcloud, synchronized with Finder tags on macOS and
 - [`server-app/`](server-app/README.md): Nextcloud app (33 and newer) that stores
   the tags and adds them to the Files web interface: filter, "Personal tags" view,
   sidebar tab and settings (PHP, TypeScript).
+- [`systemtags-sync/`](systemtags-sync/README.md): Nextcloud app (`systemtags_sync`) that lets
+  sync clients notice changes of system tags (the collaborative tags of the Files app) without
+  listing every folder. The desktop client shows system tags locally as `shared:Name`. See
+  [doc/systemtags-sync.md](doc/systemtags-sync.md).
 - [`desktop-client/`](https://github.com/michael-markl/nc-desktop/tree/claude/fervent-dijkstra-hoibhx)
   (git submodule): the Nextcloud desktop client with personal tag synchronization
   built into its sync engine, for Linux and macOS (C++, Qt). Its
