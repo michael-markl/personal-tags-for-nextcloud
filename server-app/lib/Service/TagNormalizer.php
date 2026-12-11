@@ -17,10 +17,12 @@ use OCA\PersonalTags\Exception\InvalidTagException;
  */
 class TagNormalizer {
 	public const MAX_BYTES = 255;
+	/** Prefixes that mark system tags in local file managers, see doc/systemtags-sync.md. */
+	public const RESERVED_PREFIXES = ['shared:', 'hidden:'];
 
 	/**
 	 * @return string the tag in Unicode NFC
-	 * @throws InvalidTagException if the tag is empty, too long, not UTF-8, starts or ends with whitespace, or contains a line break, NUL or comma
+	 * @throws InvalidTagException if the tag is empty, too long, not UTF-8, starts or ends with whitespace, contains a line break, NUL or comma, or starts with a reserved prefix
 	 */
 	public function normalize(mixed $tag): string {
 		if (!is_string($tag) || $tag === '') {
@@ -46,6 +48,11 @@ class TagNormalizer {
 		// Linux file managers store tags as a comma-separated list.
 		if (str_contains($normalized, ',')) {
 			throw new InvalidTagException('A tag must not contain commas');
+		}
+		foreach (self::RESERVED_PREFIXES as $prefix) {
+			if (str_starts_with(mb_strtolower($normalized), $prefix)) {
+				throw new InvalidTagException('A tag must not start with "' . $prefix . '", which marks system tags in file managers');
+			}
 		}
 		return $normalized;
 	}

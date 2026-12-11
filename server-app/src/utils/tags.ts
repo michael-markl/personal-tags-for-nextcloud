@@ -69,6 +69,9 @@ export function isAlreadyTagged(existing: string[], tag: string, caseInsensitive
 	return existing.some((other) => other.toLocaleLowerCase() === folded)
 }
 
+/** Prefixes that mark system tags in local file managers. */
+export const RESERVED_PREFIXES = ['shared:', 'hidden:']
+
 /**
  * Validates a tag the way the server does, so the interface can explain the problem before sending.
  *
@@ -87,6 +90,9 @@ export function validateTag(tag: string): string | null {
 	}
 	if (tag.includes(',')) {
 		return 'comma'
+	}
+	if (RESERVED_PREFIXES.some((prefix) => tag.toLowerCase().startsWith(prefix))) {
+		return 'reserved-prefix'
 	}
 	if (new TextEncoder().encode(tag.normalize('NFC')).length > 255) {
 		return 'too-long'
