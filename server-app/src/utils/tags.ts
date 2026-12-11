@@ -70,7 +70,7 @@ export function isAlreadyTagged(existing: string[], tag: string, caseInsensitive
 }
 
 /** Prefixes that mark system tags in local file managers. */
-export const RESERVED_PREFIXES = ['shared:', 'hidden:']
+export const RESERVED_PREFIXES = ['shared/', 'hidden/']
 
 /**
  * Validates a tag the way the server does, so the interface can explain the problem before sending.

@@ -18,7 +18,7 @@ use OCA\PersonalTags\Exception\InvalidTagException;
 class TagNormalizer {
 	public const MAX_BYTES = 255;
 	/** Prefixes that mark system tags in local file managers, see doc/systemtags-sync.md. */
-	public const RESERVED_PREFIXES = ['shared:', 'hidden:'];
+	public const RESERVED_PREFIXES = ['shared/', 'hidden/'];
 
 	/**
 	 * @return string the tag in Unicode NFC

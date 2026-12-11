@@ -135,13 +135,13 @@ plain value otherwise. The hidden property is only answered for admins.
 | Local tag | Server side |
 | --- | --- |
 | `Work` | personal tag `Work` (personal tags app) |
-| `shared:Work` | visible system tag `Work` |
-| `hidden:Work` | hidden system tag `Work` (admins, opt-in) |
+| `shared/Work` | visible system tag `Work` |
+| `hidden/Work` | hidden system tag `Work` (admins, opt-in) |
 
 - Prefixes are recognized ignoring case and written in lowercase.
 - System tag names compare ignoring case, like the server's own uniqueness rule. The local spelling
   follows the server's.
-- The personal tags app rejects personal tags starting with `shared:` or `hidden:`. Older ones are
+- The personal tags app rejects personal tags starting with `shared/` or `hidden/`. Older ones are
   left untouched by the client.
 
 ### Settings
@@ -149,7 +149,7 @@ plain value otherwise. The hidden property is only answered for admins.
 Per account, in the "Tags" panel:
 
 - "Synchronize personal tags", shown if the server has the personal tags app.
-- "Synchronize shared tags (shared:)", shown if `systemtags_sync` is ready. On by default.
+- "Synchronize shared tags (shared/)", shown if `systemtags_sync` is ready. On by default.
 - "Enable sync for hidden tags (admins only)", shown only if the capability says `hidden-tags`, and
   only with shared tags on. Off by default. A note warns that hidden tags can control retention and
   access rules.
@@ -173,7 +173,7 @@ local tags get their server tags with a PROPFIND of the file.
 
 Each namespace is reconciled with the existing three-way merge, and the other namespaces' local tags
 are carried through untouched. The tag base keeps one list in local form, for example
-`Work, shared:Project`, and each namespace updates only its part. The same safety rules apply in
+`Work, shared/Project`, and each namespace updates only its part. The same safety rules apply in
 every namespace: with an unknown base nothing is removed, tags missing after a content transfer are
 restored, and unreadable local tags never cause a server change.
 
@@ -183,8 +183,8 @@ restored, and unreadable local tags never cause a server change.
 | --- | --- |
 | Assign an existing tag | `PUT systemtags-relations/files/<fileid>/<tagid>` |
 | Remove a tag | `DELETE systemtags-relations/files/<fileid>/<tagid>` |
-| Local `shared:New` for a tag that does not exist | Create and assign it with one `POST systemtags-relations/files/<fileid>` (visible, assignable) |
-| Local `hidden:New` for a hidden tag that does not exist | Not created; stays local and is counted in the status |
+| Local `shared/New` for a tag that does not exist | Create and assign it with one `POST systemtags-relations/files/<fileid>` (visible, assignable) |
+| Local `hidden/New` for a hidden tag that does not exist | Not created; stays local and is counted in the status |
 | Tag the user may not assign (`can-assign` false) | Read-only: a local removal comes back on the next run; a local addition is not sent, stays local and is counted in the status |
 | Server rejects a change, for example on a file without write permission | Local tags stay as they are, the base keeps the old state, the change is retried next run and counted in the status |
 | Name longer than 64 bytes | Never sent; stays local |
@@ -203,6 +203,6 @@ The status line of the "Tags" panel adds the number of tags that could not be sh
   `nc:system-tags`; whole sync runs against a fake server with system tags, including a tag change
   without content change in a subfolder, writes, creation, permission errors and hidden tags.
 - End to end (`e2e/test_desktop_client.py`): a system tag assigned on the server without content
-  change appears locally as `shared:Name`; local `shared:` additions, removals and new tags reach
+  change appears locally as `shared/Name`; local `shared/` additions, removals and new tags reach
   the server; a server-side rename becomes a local rename; an admin with hidden tags enabled gets
-  and changes `hidden:` tags, and a non-admin sees none.
+  and changes `hidden/` tags, and a non-admin sees none.

@@ -75,7 +75,7 @@ const messages: Record<string, string> = {
 	'outer-whitespace': t(APP_ID, 'A tag cannot start or end with spaces.'),
 	'line-break': t(APP_ID, 'A tag cannot contain line breaks.'),
 	comma: t(APP_ID, 'A tag cannot contain commas.'),
-	'reserved-prefix': t(APP_ID, 'A tag cannot start with "shared:" or "hidden:", which mark system tags in file managers.'),
+	'reserved-prefix': t(APP_ID, 'A tag cannot start with "shared/" or "hidden/", which mark system tags in file managers.'),
 	'too-long': t(APP_ID, 'A tag can be at most 255 bytes long.'),
 }
 
