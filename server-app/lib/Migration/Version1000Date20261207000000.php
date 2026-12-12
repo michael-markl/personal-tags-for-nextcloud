@@ -27,14 +27,13 @@ class Version1000Date20261207000000 extends SimpleMigrationStep {
 			$table->addColumn('id', Types::BIGINT, ['autoincrement' => true, 'notnull' => true, 'unsigned' => true]);
 			$table->addColumn('user_id', Types::STRING, ['notnull' => true, 'length' => 64]);
 			$table->addColumn('file_id', Types::BIGINT, ['notnull' => true, 'unsigned' => true]);
-			// Exact comparison is guaranteed by tag_hash, not by the column's collation.
+			// Compares exactly: MySQL's utf8mb4_bin only ignores trailing spaces, which tags cannot have.
 			$table->addColumn('tag', Types::STRING, ['notnull' => true, 'length' => 255]);
-			$table->addColumn('tag_hash', Types::STRING, ['notnull' => true, 'length' => 64]);
 			// Case folding can lengthen a tag, so only its hash is stored.
 			$table->addColumn('tag_folded_hash', Types::STRING, ['notnull' => true, 'length' => 64]);
 			$table->setPrimaryKey(['id']);
-			$table->addUniqueIndex(['user_id', 'file_id', 'tag_hash'], 'personal_tags_assign_uniq');
-			$table->addIndex(['user_id', 'tag_hash'], 'personal_tags_assign_tag');
+			$table->addUniqueIndex(['user_id', 'file_id', 'tag'], 'personal_tags_assign_uniq');
+			$table->addIndex(['user_id', 'tag'], 'personal_tags_assign_tag');
 			$table->addIndex(['user_id', 'tag_folded_hash'], 'personal_tags_assign_fold');
 			$table->addIndex(['file_id'], 'personal_tags_assign_file');
 		}

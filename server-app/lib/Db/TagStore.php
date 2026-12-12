@@ -110,7 +110,7 @@ class TagStore {
 			$qb->delete(self::ASSIGNMENTS)
 				->where($qb->expr()->eq('user_id', $qb->createNamedParameter($userId)))
 				->andWhere($qb->expr()->eq('file_id', $qb->createNamedParameter($fileId, IQueryBuilder::PARAM_INT)))
-				->andWhere($qb->expr()->eq('tag_hash', $qb->createNamedParameter($this->normalizer->hash($tag))));
+				->andWhere($qb->expr()->eq('tag', $qb->createNamedParameter($tag)));
 			$qb->executeStatement();
 		}
 		foreach ($toAdd as $tag) {
@@ -120,7 +120,6 @@ class TagStore {
 					'user_id' => $qb->createNamedParameter($userId),
 					'file_id' => $qb->createNamedParameter($fileId, IQueryBuilder::PARAM_INT),
 					'tag' => $qb->createNamedParameter($tag),
-					'tag_hash' => $qb->createNamedParameter($this->normalizer->hash($tag)),
 					'tag_folded_hash' => $qb->createNamedParameter($this->normalizer->foldedHash($tag)),
 				]);
 			$qb->executeStatement();
@@ -259,7 +258,7 @@ class TagStore {
 		if ($caseInsensitive) {
 			$qb->andWhere($qb->expr()->eq('tag_folded_hash', $qb->createNamedParameter($this->normalizer->foldedHash($tag))));
 		} else {
-			$qb->andWhere($qb->expr()->eq('tag_hash', $qb->createNamedParameter($this->normalizer->hash($tag))));
+			$qb->andWhere($qb->expr()->eq('tag', $qb->createNamedParameter($tag)));
 		}
 		$qb->orderBy('file_id', 'ASC');
 		$cursor = $qb->executeQuery();

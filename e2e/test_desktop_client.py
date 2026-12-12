@@ -182,19 +182,17 @@ def main():
     expect(local_tags(first, "docs/report.txt"), ["local", "project", "remote"], "local tags after a download")
     expect(server_tags("docs/report.txt"), ["local", "project", "remote"], "server tags after a download")
 
-    print("The server rejects tags with commas")
-    status, _ = request("PATCH", API + f"files/{file_id('plain.txt')}/tags?format=json", {"add": ["one,two"], "remove": []},
-                        {"OCS-APIRequest": "true", "Content-Type": "application/json"})
-    expect(status, 400, "status of adding a tag with a comma")
-    expect(server_tags("plain.txt"), ["Grün"], "server tags after the rejected comma tag")
+    print("The server rejects tags Linux file managers cannot store")
+    for tag, what in (("one,two", "a comma"), (" padded", "a leading space"), ("padded ", "a trailing space")):
+        status, _ = request("PATCH", API + f"files/{file_id('plain.txt')}/tags?format=json", {"add": [tag], "remove": []},
+                            {"OCS-APIRequest": "true", "Content-Type": "application/json"})
+        expect(status, 400, f"status of adding a tag with {what}")
+    expect(server_tags("plain.txt"), ["Grün"], "server tags after the rejected tags")
 
-    print("A tag the local side cannot store stays on the server")
-    change_server_tags("plain.txt", add=[" padded "])
-    sync(first)
-    expect(local_tags(first, "plain.txt"), ["Grün"], "local tags of plain without the padded tag")
+    print("A local addition next to an existing tag reaches the server")
     set_local_tags(first, "plain.txt", ["Grün", "added"])
     sync(first)
-    expect(server_tags("plain.txt"), [" padded ", "Grün", "added"], "server tags keep the padded tag")
+    expect(server_tags("plain.txt"), ["Grün", "added"], "server tags of plain after a local addition")
 
     print("A new local file is uploaded with its tags")
     with open(os.path.join(first, "new.txt"), "wb") as file:

@@ -72,6 +72,7 @@ const suggestions = computed(() => known.value.filter((tag) => !isAlreadyTagged(
 
 const messages: Record<string, string> = {
 	empty: t(APP_ID, 'A tag cannot be empty.'),
+	'outer-whitespace': t(APP_ID, 'A tag cannot start or end with spaces.'),
 	'line-break': t(APP_ID, 'A tag cannot contain line breaks.'),
 	comma: t(APP_ID, 'A tag cannot contain commas.'),
 	'too-long': t(APP_ID, 'A tag can be at most 255 bytes long.'),
@@ -119,7 +120,7 @@ async function apply(addTags: string[], removeTags: string[]): Promise<void> {
 }
 
 async function add(): Promise<void> {
-	const tag = newTag.value
+	const tag = newTag.value.trim()
 	const problem = validateTag(tag)
 	if (problem !== null) {
 		error.value = messages[problem]

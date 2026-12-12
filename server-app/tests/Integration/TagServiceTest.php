@@ -42,6 +42,26 @@ class TagServiceTest extends IntegrationTestCase {
 		$this->assertSame(['WORK', 'Work', 'work'], $result['tags']);
 	}
 
+	public function testRemovalMatchesTheExactTag(): void {
+		$alice = $this->createUser('alice');
+		$file = $this->createFile($alice, 'a.txt');
+		$service = $this->createTagService();
+		$service->changePersonalTags($alice, $file->getId(), ['Work', 'work', 'Wörk'], []);
+
+		$result = $service->changePersonalTags($alice, $file->getId(), [], ['work', 'Wörk']);
+
+		$this->assertSame(['Work'], $result['tags']);
+		$this->assertSame(['tags' => ['Work'], 'revision' => 2], $service->getPersonalTags($alice, $file->getId()));
+	}
+
+	public function testTagWithOuterWhitespaceIsRejected(): void {
+		$alice = $this->createUser('alice');
+		$file = $this->createFile($alice, 'a.txt');
+
+		$this->expectException(InvalidTagException::class);
+		$this->createTagService()->changePersonalTags($alice, $file->getId(), ['Work '], []);
+	}
+
 	public function testUnchangedTagsDoNotCreateARevisionOrNotification(): void {
 		$alice = $this->createUser('alice');
 		$file = $this->createFile($alice, 'a.txt');
