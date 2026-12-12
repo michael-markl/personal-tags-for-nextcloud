@@ -29,6 +29,8 @@ class TagNormalizerTest extends TestCase {
 	public function testKeepsCaseAndInnerCharacters(): void {
 		$this->assertSame('R&D/2026; Q1', $this->normalizer->normalize('R&D/2026; Q1'));
 		$this->assertSame('two  spaces', $this->normalizer->normalize('two  spaces'));
+		// The reserved prefixes only matter at the start.
+		$this->assertSame('not shared/here', $this->normalizer->normalize('not shared/here'));
 		// Only the ASCII comma separates Linux tags.
 		$this->assertSame("a\u{FF0C}b", $this->normalizer->normalize("a\u{FF0C}b"));
 	}
@@ -51,6 +53,9 @@ class TagNormalizerTest extends TestCase {
 			'NUL' => ["a\0b"],
 			'comma' => ['a,b'],
 			'only a comma' => [','],
+			'shared prefix' => ['shared/Work'],
+			'hidden prefix' => ['hidden/Work'],
+			'prefix in other case' => ['Shared/Work'],
 			'invalid UTF-8' => ["\xff\xfe"],
 			'leading space' => [' Work'],
 			'trailing space' => ['Work '],

@@ -1,8 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Personal tags contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Checks everything, builds the Nextcloud app and uploads it as an artifact:
-#   personal_tags-app  the app, ready to extract into a server's apps directory
+# Checks everything, builds the Nextcloud apps and uploads them as artifacts:
+#   personal_tags-app    the personal tags app, ready to extract into a server's apps directory
+#   systemtags_sync-app  the system tags sync app, likewise
 #
 # Also runs the desktop client from the desktop-client submodule against a real server.
 name: CI
@@ -60,8 +61,7 @@ jobs:
           php-version: ${{ matrix.php }}
           coverage: none
       - name: Lint
-        working-directory: server-app
-        run: find lib tests templates -name '*.php' -print0 | xargs -0 -n 1 php -l
+        run: find server-app/lib server-app/tests server-app/templates systemtags-sync/lib systemtags-sync/tests -name '*.php' -print0 | xargs -0 -n 1 php -l
 
   app-php-style:
     name: App coding standard
@@ -81,10 +81,12 @@ jobs:
       - name: Install the Nextcloud coding standard
         run: composer install --working-dir=server/vendor-bin/cs-fixer --no-interaction
       - name: php-cs-fixer
-        working-directory: personal-tags/server-app
         env:
           NEXTCLOUD_ROOT: ${{ github.workspace }}/server
-        run: php "$NEXTCLOUD_ROOT/vendor-bin/cs-fixer/vendor/bin/php-cs-fixer" fix --config=.php-cs-fixer.dist.php --dry-run --diff
+        run: |
+          for app in server-app systemtags-sync; do
+            (cd "personal-tags/$app" && php "$NEXTCLOUD_ROOT/vendor-bin/cs-fixer/vendor/bin/php-cs-fixer" fix --config=.php-cs-fixer.dist.php --dry-run --diff)
+          done
 
   app-php-tests:
     name: App tests (Nextcloud ${{ matrix.server }}, ${{ matrix.database }})
@@ -134,16 +136,37 @@ jobs:
           esac
           php occ maintenance:install $database --admin-user=admin --admin-pass=admin
           ln -s "$GITHUB_WORKSPACE/personal-tags/server-app" apps/personal_tags
+          ln -s "$GITHUB_WORKSPACE/personal-tags/systemtags-sync" apps/systemtags_sync
           php occ app:enable personal_tags
+          php occ app:enable systemtags_sync
           # The server's test bootstrap loads files_external even when it is disabled, so its
           # tables must exist.
           php occ app:enable files_external
           composer install --working-dir=vendor-bin/phpunit --no-interaction
-      - name: PHPUnit
+      - name: PHPUnit (personal tags)
         working-directory: personal-tags/server-app
         env:
           NEXTCLOUD_ROOT: ${{ github.workspace }}/server
         run: '"$NEXTCLOUD_ROOT/vendor-bin/phpunit/vendor/bin/phpunit" -c phpunit.xml'
+      - name: PHPUnit (sync support for system tags)
+        working-directory: personal-tags/systemtags-sync
+        env:
+          NEXTCLOUD_ROOT: ${{ github.workspace }}/server
+        run: '"$NEXTCLOUD_ROOT/vendor-bin/phpunit/vendor/bin/phpunit" -c phpunit.xml'
+
+  systemtags-app-package:
+    name: System tags app package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Package
+        working-directory: systemtags-sync
+        run: sh scripts/package.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: systemtags_sync-app
+          path: systemtags-sync/build/*.tar.gz
+          if-no-files-found: error
 
   desktop-client-e2e:
     name: Desktop client end-to-end test

@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<!--
+ - SPDX-FileCopyrightText: 2026 Personal tags contributors
+ - SPDX-License-Identifier: AGPL-3.0-or-later
+ -->
+<info xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
+	<id>systemtags_sync</id>
+	<name>Sync support for system tags</name>
+	<summary>Lets sync clients notice changes of system tags without listing every folder</summary>
+	<description><![CDATA[Changing the system tags of a file does not change any ETag, so sync clients cannot notice it. This app adds a second ETag per file and folder that changes when the system tags of the node or of anything below it change.
+
+The desktop client uses it to synchronize system tags with local file tags: Finder tags on macOS, `user.xdg.tags` on Linux.]]></description>
+	<version>0.1.0</version>
+	<licence>agpl</licence>
+	<author>Personal tags contributors</author>
+	<namespace>SystemTagsSync</namespace>
+	<types>
+		<dav/>
+	</types>
+	<category>files</category>
+	<category>organization</category>
+	<bugs>https://github.com/michael-markl/personal-tags-for-nextcloud/issues</bugs>
+	<dependencies>
+		<nextcloud min-version="33" max-version="36"/>
+	</dependencies>
+	<background-jobs>
+		<job>OCA\SystemTagsSync\BackgroundJob\Repair</job>
+	</background-jobs>
+	<commands>
+		<command>OCA\SystemTagsSync\Command\Repair</command>
+		<command>OCA\SystemTagsSync\Command\Status</command>
+	</commands>
+	<sabre>
+		<plugins>
+			<plugin>OCA\SystemTagsSync\Dav\SystemTagsEtagPlugin</plugin>
+		</plugins>
+	</sabre>
+</info>
