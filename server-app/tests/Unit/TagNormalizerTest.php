@@ -28,7 +28,7 @@ class TagNormalizerTest extends TestCase {
 
 	public function testKeepsCaseAndInnerCharacters(): void {
 		$this->assertSame('R&D/2026; Q1', $this->normalizer->normalize('R&D/2026; Q1'));
-		$this->assertSame(' padded ', $this->normalizer->normalize(' padded '));
+		$this->assertSame('two  spaces', $this->normalizer->normalize('two  spaces'));
 		// Only the ASCII comma separates Linux tags.
 		$this->assertSame("a\u{FF0C}b", $this->normalizer->normalize("a\u{FF0C}b"));
 	}
@@ -52,6 +52,13 @@ class TagNormalizerTest extends TestCase {
 			'comma' => ['a,b'],
 			'only a comma' => [','],
 			'invalid UTF-8' => ["\xff\xfe"],
+			'leading space' => [' Work'],
+			'trailing space' => ['Work '],
+			'only a space' => [' '],
+			'trailing tab' => ["Work\t"],
+			'leading no-break space' => ["\u{00A0}Work"],
+			'trailing ideographic space' => ["Work\u{3000}"],
+			'trailing next line' => ["Work\u{0085}"],
 		];
 	}
 
@@ -65,8 +72,8 @@ class TagNormalizerTest extends TestCase {
 		$this->assertSame(['B', 'a', "\u{00e9}"], $this->normalizer->normalizeAll(['a', 'B', "e\u{0301}", "\u{00e9}", 'a']));
 	}
 
-	public function testExactHashDistinguishesCase(): void {
-		$this->assertNotSame($this->normalizer->hash('Work'), $this->normalizer->hash('work'));
+	public function testFoldedHashIgnoresCase(): void {
+		$this->assertNotSame($this->normalizer->foldedHash('Work'), $this->normalizer->foldedHash('Worx'));
 		$this->assertSame($this->normalizer->foldedHash('Work'), $this->normalizer->foldedHash('wORK'));
 	}
 

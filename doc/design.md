@@ -61,10 +61,12 @@ user works with their Nextcloud files:
   "Case-insensitive search and display").
 - An assignment is a triple (user, file, tag). A file is identified by its
   Nextcloud file ID, so tags follow a file through renames and moves.
-- Some tags cannot be stored on every platform: `user.xdg.tags` trims its
-  entries, so tags with leading or trailing spaces are not storable on Linux.
-  Such tags stay on the server and are never removed because the local side
-  lacks them (see "Reconciliation").
+- A tag cannot start or end with whitespace: `user.xdg.tags` on Linux trims its
+  entries, and MySQL ignores trailing spaces when comparing. Whitespace is what
+  Qt's `QString::trimmed()` removes: ASCII whitespace, U+0085 and the Unicode
+  separators (such as U+00A0 and U+3000). Spaces inside a tag are allowed.
+- Local tags the server would reject, such as macOS tags with outer spaces,
+  stay local and are never sent (see "Desktop client").
 
 Finder may treat tag names case-insensitively in places, for example when
 suggesting existing tags. That doesn't change the model: whatever names end up
@@ -76,17 +78,15 @@ in a file's attribute are synchronized as they are.
 
 | Table | Columns | Purpose |
 |---|---|---|
-| `personal_tags_assignments` | `user_id`, `file_id`, `tag`, `tag_hash`, `tag_folded_hash` | the tags; unique over (`user_id`, `file_id`, `tag_hash`); indexes on (`user_id`, `tag_hash`), (`user_id`, `tag_folded_hash`) and (`file_id`) |
+| `personal_tags_assignments` | `user_id`, `file_id`, `tag`, `tag_folded_hash` | the tags; unique over (`user_id`, `file_id`, `tag`); indexes on (`user_id`, `tag`), (`user_id`, `tag_folded_hash`) and (`file_id`) |
 | `personal_tags_changes` | `user_id`, `file_id`, `revision` | the latest revision at which the tags of a file changed for a user; unique over (`user_id`, `file_id`); index on (`user_id`, `revision`) for the change feed |
 | `personal_tags_counters` | `user_id`, `revision`, `purged_revision` | the latest revision handed out for a user, and up to which revision change records may have been purged |
 
-Tags are compared through hashes, never through the `tag` column:
+Exact comparisons, including the unique index, use the `tag` column. Nextcloud
+creates its MySQL and MariaDB tables with `utf8mb4_bin` (or `utf8_bin`), which
+compares bytes but ignores trailing spaces; since tags cannot end with a space,
+that comparison is exact. PostgreSQL and SQLite compare exactly anyway.
 
-- `tag_hash` is the SHA-256 of the tag. The unique index and exact lookups use
-  it, so comparisons are exact whatever the column's collation. Nextcloud
-  creates its MySQL and MariaDB tables with `utf8mb4_bin`, but a server's
-  default collation is often case-insensitive, which would otherwise make
-  `Work` and `work` collide.
 - `tag_folded_hash` is the SHA-256 of the tag's full Unicode case folding
   (`mb_convert_case($tag, MB_CASE_FOLD)`, then NFC), used for case-insensitive
   search. Only the hash is stored because folding can make a tag longer

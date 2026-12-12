@@ -79,6 +79,9 @@ export function validateTag(tag: string): string | null {
 	if (tag === '') {
 		return 'empty'
 	}
+	if (/^[\t\n\v\f\r\x85\p{Z}]|[\t\n\v\f\r\x85\p{Z}]$/u.test(tag)) {
+		return 'outer-whitespace'
+	}
 	if (/[\n\r\0]/.test(tag)) {
 		return 'line-break'
 	}

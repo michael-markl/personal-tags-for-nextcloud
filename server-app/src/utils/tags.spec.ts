@@ -60,6 +60,7 @@ describe('isAlreadyTagged', () => {
 describe('validateTag', () => {
 	it('accepts ordinary tags, including at the byte limit', () => {
 		expect(validateTag('R&D/2026; Q1')).toBeNull()
+		expect(validateTag('two  spaces')).toBeNull()
 		expect(validateTag('a'.repeat(255))).toBeNull()
 	})
 
@@ -68,6 +69,11 @@ describe('validateTag', () => {
 		expect(validateTag('a\nb')).toBe('line-break')
 		expect(validateTag('a\rb')).toBe('line-break')
 		expect(validateTag('a\0b')).toBe('line-break')
+		expect(validateTag(' a')).toBe('outer-whitespace')
+		expect(validateTag('a ')).toBe('outer-whitespace')
+		expect(validateTag('a\t')).toBe('outer-whitespace')
+		expect(validateTag('\u00A0a')).toBe('outer-whitespace')
+		expect(validateTag('a\u3000')).toBe('outer-whitespace')
 		expect(validateTag('a,b')).toBe('comma')
 		expect(validateTag(',')).toBe('comma')
 		expect(validateTag('a'.repeat(256))).toBe('too-long')

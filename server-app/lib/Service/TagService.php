@@ -143,7 +143,7 @@ class TagService {
 			if ($this->getNode($userId, $assignment['fileId']) === null) {
 				continue;
 			}
-			$key = $caseInsensitive ? $assignment['foldedHash'] : $this->normalizer->hash($assignment['tag']);
+			$key = $caseInsensitive ? $assignment['foldedHash'] : $assignment['tag'];
 			$groups[$key]['files'][$assignment['fileId']] = true;
 			$groups[$key]['variants'][$assignment['tag']] = ($groups[$key]['variants'][$assignment['tag']] ?? 0) + 1;
 		}
